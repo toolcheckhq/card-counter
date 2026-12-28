@@ -103,7 +103,8 @@ p{margin:0;max-width:62ch}
 section{padding-block:24px 4px}
 #set{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 label{font-size:14px;color:var(--soft);display:grid;gap:4px}
-.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+#miss{list-style:none;margin:0;padding:0}#miss li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:10px 0;border-top:1px solid var(--line)}#miss span{color:var(--soft);font-size:15px;grid-row:2}#miss em{font-style:normal;font-weight:700;color:var(--gold);grid-row:span 2;align-self:center}
 .st b{display:block;font:700 34px/1.1 var(--slab)}.st div{font-size:14px;color:var(--soft)}.st b{color:var(--ink)}
 footer{color:var(--soft);font-size:14px;padding-block:24px 36px}
 @media(max-width:480px){#stage.t .w{gap:5px;padding-block:8px 12px}#stage.t .arc{width:72%}.main .hs{min-height:92px}nav button{font-size:15px;white-space:nowrap}.bar{font-size:14px}.vals{gap:2px}.vals div{font-size:16px}#stage .w{min-height:460px}.w{padding-inline:12px}nav{width:100%}nav button{flex:1;padding-inline:4px}}
@@ -149,7 +150,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 <div class="w"><section><h2 id="vh"></h2><div class="vals" id="vals"></div></section>
 <section><h2>Practice settings</h2><div id="set"></div></section>
 <section><h2>Your table record</h2><div id="rec"></div><div id="chart"><h3>Bankroll after each round</h3><div id="plot"><svg role="img"></svg><div id="tip" hidden></div></div></div></section>
-<section><h2>Your accuracy</h2><div class="st" id="st"></div><p style="margin-top:16px"><button id="reset">Clear all stats</button></p></section>
+<section><h2>Your accuracy</h2><div class="st" id="st"></div><p id="old" style="font-size:14px;color:var(--soft);margin-top:10px"></p><h3>Hands you miss most</h3><ul id="miss"></ul><p style="margin-top:16px"><button id="reset">Clear all stats</button></p></section>
 <footer><p id="rules"></p><p style="margin-top:8px">For practice away from the casino. Counting in your head is one thing; using a phone or any device to count at a real table is a crime in some places, including Nevada.</p></footer></div></main>
 <script>
 {
@@ -202,15 +203,19 @@ const f=n=>n>0?'+'+n:n<0?'\u2212'+-n:'0';
 const PIP=['M12 1C8 7 2 10 2 15.500a4.800 4.800 0 0 0 8.500 3L9 23h6l-1.500-4.500a4.800 4.800 0 0 0 8.500-3C22 10 16 7 12 1z','M12 22C6 16 2 12.500 2 7.500A5.300 5.300 0 0 1 12 5a5.300 5.300 0 0 1 10 2.500C22 12.500 18 16 12 22z','M12 1l8.500 11L12 23 3.500 12z','M12 1a5 5 0 0 0-4.200 7.700A5 5 0 1 0 10.700 16.500L9 23h6l-1.700-6.500a5 5 0 1 0 2.900-7.800A5 5 0 0 0 12 1z'];
 const NAME=['spades','hearts','diamonds','clubs'];
 const card=c=>{const s=Math.floor(c/13);return`<div class="c ${s===1||s===2?'r':''}" role="img" aria-label="${R[rank(c)]} of ${NAME[s]}"><b>${R[rank(c)]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PIP[s]}"/></svg></div>`};
-const zero=()=>({count:[0,0,0,0],tc:[0,0,0,0],table:[0,0,0,0]}); // right, asked, streak, best
+const zero=()=>({count:[0,0,0,0],tc:[0,0,0,0],play:[0,0,0,0],tcount:[0,0,0,0]}); // right, asked, streak, best
 let G={v:2,mode:'count',set:{sys:'hilo',decks:6,group:1,speed:1,every:15,round:'floor',h17:1,dev:0,deal:1,bots:2},stats:zero()};
-const BUY=100,UNIT=5,noRec=()=>({bank:BUY,buy:BUY,hands:0,w:0,l:0,p:0,bj:0,st:0,best:0,big:0,wag:0,rounds:0,hist:[BUY]});
-G.rec=noRec();
+const BUY=100,UNIT=5,noRec=()=>({bank:BUY,buy:BUY,hands:0,w:0,l:0,p:0,bj:0,st:0,best:0,big:0,wag:0,rounds:0,dbj:0,dfrom:0,hist:[BUY]});
+G.rec=noRec();G.miss={};
+// Fill in anything a save from an older version lacks; dealer blackjacks count from the round this began
+const upgrade=()=>{G.stats={...zero(),...G.stats};G.miss=G.miss||{};const old=G.rec&&G.rec.dbj===undefined?G.rec.rounds||0:0;G.rec={...noRec(),...(old?{dfrom:old}:{}),...G.rec}};
+// One tally per situation: [times seen, times missed, {wrong choice: times}]
+const note=(k,a,you)=>{const m=G.miss[k+'|'+a]||(G.miss[k+'|'+a]=[0,0,{}]);m[0]++;if(you!==a){m[1]++;m[2][you]=(m[2][you]||0)+1}};
 const cash=n=>(n<0?'\u2212':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const net=()=>{const n=G.rec.bank-G.rec.buy;return n?`<span class="${n>0?'up':'down'}">${n>0?'+':''}${cash(n)}</span>`:'<span>$0</span>'};
 const still=()=>!+G.set.deal;
 let timer=0,busy=0,after=0,seen=new Set(),live=false,lastPos=-1;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({mode:G.mode,set:G.set,stats:G.stats,rec:G.rec}))}catch{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({mode:G.mode,set:G.set,stats:G.stats,rec:G.rec,miss:G.miss}))}catch{}};
 const score=(m,ok)=>{const s=G.stats[m];s[1]++;if(ok){s[0]++;s[2]++;s[3]=Math.max(s[3],s[2])}else s[2]=0;save();side()};
 const cut=()=>Math.floor(G.set.decks*52*.75);
 const V=c=>tag(c,G.set.sys);
@@ -270,7 +275,7 @@ function deal(){const b=G.b;if(b.phase!=='bet'||b.bet<5||b.bet>b.bank)return;see
   for(const hid of[false,true]){seats.forEach(x=>take(x));take(d,hid)}
   b.hid=1;b.hands=[me];b.dealer=d.c;b.dord=d.o;b.bank-=b.bet;
   if(val(d[0])===1)b.phase='ins';else peekBJ();draw()}
-function insure(yes){const b=G.b,want=devOn()&&trueC()>=3&&b.bank>=b.bet/2,ok=yes===want;score('table',ok);
+function insure(yes){const b=G.b,want=devOn()&&trueC()>=3&&b.bank>=b.bet/2,ok=yes===want;note('Insurance',want?'take it':'skip it',yes?'take it':'skip it');score('play',ok);
   b.coach=[ok,ok?`Correct to ${yes?'take':'skip'} insurance.`:want?`Take insurance at a true count of ${trueC()}.`:'Skip insurance here. It only pays at a Hi-Lo true count of +3 or more.'];
   if(yes){b.ins=b.bet/2;b.bank-=b.ins}peekBJ();draw()}
 function peekBJ(){const b=G.b;b.phase='play';if(total(b.dealer).t===21){finish();return}botsPlay(b.bots.slice(0,before()));if(isBJ(b.hands[0]))finish()}
@@ -278,7 +283,8 @@ const VERB={H:'hit',S:'stand',D:'double',P:'split'};
 function play(a){const b=G.b;if(b.phase!=='play')return;const h=b.hands[b.act],o=can();if(a==='D'&&!o.dbl||a==='P'&&!o.split)return;
   const w=best(h.c,val(b.dealer[0]),o),ok=w.a===a,{t,soft}=total(h.c),u=val(b.dealer[0])===1?'an ace':val(b.dealer[0]);
   const what=o.split?(val(h.c[0])===1?'a pair of aces':`a pair of ${val(h.c[0])}s`):(soft?'soft ':'')+t;
-  score('table',ok);b.coach=[ok,`${ok?'Correct':'You '+(VERB[a]==='hit'||VERB[a]==='split'?VERB[a]:a==='S'?'stood':'doubled')+', but the play is'}: ${VERB[w.a]} ${what} against ${u}${w.why?' '+w.why:''}.`];
+  const noD=!o.dbl&&w.a!=='D'&&best(h.c,val(b.dealer[0]),{...o,dbl:true}).a==='D';
+  note((/^\d/.test(what)?'Hard '+what:what[0].toUpperCase()+what.slice(1))+' against '+u+(noD?' (can’t double)':''),VERB[w.a],VERB[a]);score('play',ok);b.coach=[ok,`${ok?'Correct':'You '+(VERB[a]==='hit'||VERB[a]==='split'?VERB[a]:a==='S'?'stood':'doubled')+', but the play is'}: ${VERB[w.a]} ${what} against ${u}${w.why?' '+w.why:''}.`];
   if(a==='H')take(h);
   if(a==='S')h.done=1;
   if(a==='D'){b.bank-=h.bet;h.bet*=2;take(h);h.done=1}
@@ -292,7 +298,7 @@ function finish(){const b=G.b,d=b.dealer,dBJ=total(d).t===21;if(!dBJ)botsPlay(b.
     if(isBJ(h)&&!dBJ)r=['Blackjack',2.5];else if(t>21)r=['Bust',0];else if(dBJ&&!isBJ(h))r=['Lose',0];else if(D>21||t>D)r=['Win',2];else r=t===D?['Push',1]:['Lose',0];
     h.res=r[0];h.pay=h.bet*r[1];won+=h.pay;
     const c=G.rec;c.hands++;c.wag+=h.bet;if(r[1]>1){c.w++;c.st=c.st>0?c.st+1:1;c.best=Math.max(c.best,c.st)}else if(r[1]<1){c.l++;c.st=c.st<0?c.st-1:-1}else c.p++;if(isBJ(h))c.bj++}
-  b.bank+=won;const g=won-staked,c=G.rec;c.bank=b.bank;c.big=Math.max(c.big,g);c.rounds++;c.hist.push(b.bank);if(c.hist.length>300)c.hist.shift();save();b.bet=Math.min(b.bet,Math.floor(b.bank/5)*5)||(b.bank>=5?5:0);
+  b.bank+=won;const g=won-staked,c=G.rec;c.bank=b.bank;c.big=Math.max(c.big,g);c.rounds++;if(dBJ)c.dbj++;c.hist.push(b.bank);if(c.hist.length>300)c.hist.shift();save();b.bet=Math.min(b.bet,Math.floor(b.bank/5)*5)||(b.bank>=5?5:0);
   b.msg=`${dBJ?'Dealer has blackjack. ':D>21?'Dealer busts. ':`Dealer has ${D}. `}${g>0?'':g?`You lose ${cash(-g)}.`:'You break even.'}`;b.g=g;
   for(const h of b.bots){const t=total(h.c).t,bj=isBJ(h);h.res=bj&&!dBJ?'blackjack':t>21?'bust':dBJ&&!bj?'lose':D>21||t>D?'win':t===D?'push':'lose'}
   b.act=-1;b.phase='bet';if(++b.since>=3||b.pos>=cutT())b.phase='due'}
@@ -364,13 +370,16 @@ const USE={count:['sys','decks','group','speed','every','deal'],tc:['sys','decks
 function side(){
   const s=SYS[G.set.sys];$('vh').textContent=s.n+' card values';
   $('vals').innerHTML=s.v.map((v,i)=>`<div class="${v>0?'p':v<0?'n':''}">${i===9?'10':R[i]}<span>${f(v)}</span></div>`).join('');
-  $('st').innerHTML=[['count','running counts'],['tc','true counts'],['table','table decisions and counts']].map(([m,n])=>{const x=G.stats[m];return`<div><b>${x[1]?Math.round(x[0]/x[1]*100)+'%':'\u2013'}</b>${x[1]?`${x[0]} of ${x[1]} ${n}<br>Best streak ${x[3]}`:`No ${n} yet`}</div>`}).join('');
-  record();
+  $('st').innerHTML=[['count','running counts'],['tc','true counts'],['play','playing decisions'],['tcount','table count checks']].map(([m,n])=>{const x=G.stats[m];return`<div><b>${x[1]?Math.round(x[0]/x[1]*100)+'%':'\u2013'}</b>${x[1]?`${x[0]} of ${x[1]} ${n}<br>Best streak ${x[3]}`:`No ${n} yet`}</div>`}).join('');
+  record();missed();
   $('rules').textContent='10, jack, queen and king all count as 10. The shoe is dealt to 75%. '+(G.set.sys==='ko'?`With ${G.set.decks} deck${G.set.decks>1?'s':''}, KO starts at ${f(irc('ko',G.set.decks))}. `:'')+(G.mode==='table'?'Table coaching uses the standard chart for 4 to 8 decks: double any two cards, double after split, split to four hands, one card on split aces, no surrender. A few plays differ with 1 or 2 decks. '+(+G.set.dev&&G.set.sys!=='hilo'?'Index plays only apply with Hi-Lo, so basic strategy is used now. ':''):'')+'Other players use basic strategy but never split, and count toward the shoe, not your stats. With 1 or 2 decks and a full table, the shuffle can come sooner. Bets run from $5 to $1,000. Stats are kept in this browser only.'}
+function missed(){const old=G.stats.table,L=Object.entries(G.miss).filter(x=>x[1][1]).sort((a,b)=>b[1][1]-a[1][1]||b[1][1]/b[1][0]-a[1][1]/a[1][0]).slice(0,8),PAST={hit:'hit',stand:'stood',double:'doubled',split:'split','take it':'took it','skip it':'skipped it'};
+  $('miss').innerHTML=L.length?L.map(([k,m])=>{const[hand,a]=k.split('|'),w=Object.entries(m[2]).sort((x,y)=>y[1]-x[1])[0][0];return`<li><b>${hand}</b><span>Should ${a}, you ${m[1]>1?'mostly ':''}${PAST[w]}</span><em>Missed ${m[1]} of ${m[0]}</em></li>`}).join(''):`<li><span>${G.stats.play[1]?'No misses yet.':'Play some hands at the table and the ones you get wrong show up here.'}</span></li>`;
+  $('old').textContent=old&&old[1]?`Your earlier table score mixed the two together: ${old[0]} of ${old[1]} (${Math.round(old[0]/old[1]*100)}%).`:''}
 function record(){
   const c=G.rec,n=c.hands,pc=x=>Math.round(x/n*100);$('chart').hidden=!n;
   if(!n){$('rec').innerHTML='<p>Play a hand at the table and your wins, losses and bankroll show up here.</p>';return}
-  const T=[['Net result',net()],['Hands played',n],['Win rate',pc(c.w)+'%'],['Blackjacks',c.bj],['Current streak',c.st?`${Math.abs(c.st)} ${c.st>0?(c.st>1?'wins':'win'):(c.st<-1?'losses':'loss')}`:'None'],['Best win streak',c.best],['Biggest win',cash(c.big)],['Average bet',cash(Math.round(c.wag/n))]];
+  const T=[['Net result',net()],['Hands played',n],['Win rate',pc(c.w)+'%'],['Your blackjacks',c.bj],[c.dfrom?`Dealer blackjacks since round ${c.dfrom+1}`:'Dealer blackjacks',c.dbj],['Current streak',c.st?`${Math.abs(c.st)} ${c.st>0?(c.st>1?'wins':'win'):(c.st<-1?'losses':'loss')}`:'None'],['Best win streak',c.best],['Biggest win',cash(c.big)],['Average bet',cash(Math.round(c.wag/n))]];
   const B=[['Wins',c.w,'#ffd76a'],['Losses',c.l,'#6f9bf0'],['Pushes',c.p,'#c9a3ab']];
   $('rec').innerHTML=`<div class="big3" aria-label="${c.w} wins, ${c.l} losses, ${c.p} pushes">${c.w}\u2013${c.l}\u2013${c.p}</div><div class="split" aria-hidden="true">${B.filter(x=>x[1]).map(x=>`<i title="${x[0]}: ${x[1]}" style="flex:${x[1]};background:${x[2]}"></i>`).join('')}</div><div class="wl">${B.map(x=>`<span><i style="background:${x[2]}"></i>${x[0]} ${x[1]} (${pc(x[1])}%)</span>`).join('')}</div><div class="rec">${T.map(([a,v])=>`<div><b>${v}</b>${a}</div>`).join('')}</div>`;
   plot()}
@@ -392,7 +401,7 @@ const pause=()=>{if(G.c.phase==='run'&&G.set.speed){clearTimeout(timer);G.c.phas
 function check(){
   const s=$('answer').value.trim().replace(/[\u2212\u2013]/g,'-');if(!/^[+-]?\d{1,3}$/.test(s)){$('answer').focus();return}
   const ans=+s+0||0,x=G.mode==='count'?G.c:G.mode==='tc'?G.t:G.b;
-  x.ans=ans;x.real=G.mode==='tc'?toInt(x.rc/x.left,G.set.round):x.rc;x.ok=ans===x.real;x.phase='res';if(G.mode==='table')x.since=0;score(G.mode,x.ok);draw();$('S').querySelector('.go')?.focus({preventScroll:true})}
+  x.ans=ans;x.real=G.mode==='tc'?toInt(x.rc/x.left,G.set.round):x.rc;x.ok=ans===x.real;x.phase='res';if(G.mode==='table')x.since=0;score(G.mode==='table'?'tcount':G.mode,x.ok);draw();$('S').querySelector('.go')?.focus({preventScroll:true})}
 const bump=d=>{const e=$('answer'),n=parseInt(e.value.replace('\u2212','-'),10)||0;e.value=d==='sg'?-n||0:n+d};
 const ACT={start:startCount,next:tick,pause(){if(!pause()){G.c.phase='run';tick()}else draw()},peek(){const x=G.mode==='count'?G.c:G.b;x.peek=!x.peek;draw()},
  hilo(){G.set.sys='hilo';freshAll();save();settings();side();draw()},newtc(){newTC();draw()},deal,ask(){G.b.phase='ask';draw()},insy(){insure(true)},insn(){insure(false)},
@@ -405,7 +414,7 @@ $('set').addEventListener('change',e=>{const k=e.target.dataset.k,v=e.target.val
   if(k==='sys'||k==='decks')freshAll();else if(k==='round')newTC();else if(k==='bots'){const b=G.b;if(b.phase==='bet'){b.bots=mkBots();b.hands=[];b.dealer=[];b.msg='Set your bet and deal.';b.coach=''}}
   else if(G.c.phase==='run'||G.c.phase==='pause'){clearTimeout(timer);G.c.phase=G.set.speed?'pause':'run'}
   side();draw()});
-let sure=0;$('reset').addEventListener('click',e=>{const t=e.target;if(!sure){sure=setTimeout(()=>{sure=0;t.textContent='Clear all stats'},4000);t.textContent='Tap again to clear everything';return}clearTimeout(sure);sure=0;t.textContent='Clear all stats';G.stats=zero();G.rec=noRec();G.b=null;newTable();save();side();draw()});
+let sure=0;$('reset').addEventListener('click',e=>{const t=e.target;if(!sure){sure=setTimeout(()=>{sure=0;t.textContent='Clear all stats'},4000);t.textContent='Tap again to clear everything';return}clearTimeout(sure);sure=0;t.textContent='Clear all stats';G.stats=zero();G.rec=noRec();G.miss={};G.b=null;newTable();save();side();draw()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&pause())draw()});
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toUpperCase();if(G.mode==='table'&&performance.now()<busy)return;
   if(G.mode==='table'&&VERB[k]){play(k);return}
@@ -413,8 +422,8 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPU
 const h=window.claude?.hot;
 function boot(d){
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(s&&s.set&&s.stats)G={v:2,mode:USE[s.mode]?s.mode:'count',set:{...G.set,...s.set},stats:{...zero(),...s.stats},rec:{...noRec(),...s.rec}};
-  freshAll();if(d&&d.v===2&&d.c&&d.b&&d.rec&&d.b.bots){G=d;if(G.c.phase==='run'&&G.set.speed)G.c.phase='pause'}
+  if(s&&s.set&&s.stats)G={v:2,mode:USE[s.mode]?s.mode:'count',set:{...G.set,...s.set},stats:{...zero(),...s.stats},rec:s.rec||noRec(),miss:s.miss};upgrade();
+  freshAll();if(d&&d.v===2&&d.c&&d.b&&d.rec&&d.b.bots){G=d;upgrade();if(G.c.phase==='run'&&G.set.speed)G.c.phase='pause'}
   settings();side();draw();live=true}
 h?.snapshot?.(()=>G);
 if(h?.ready)h.ready(boot);else boot(h?.data);
