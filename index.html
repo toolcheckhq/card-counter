@@ -274,7 +274,7 @@ function deal(){const b=G.b;if(b.phase!=='bet'||b.bet<5||b.bet>b.bank)return;see
   b.bots=mkBots();const me={c:[],o:[],bet:b.bet,id:0},d={c:[],o:[]},k=before(),seats=[...b.bots.slice(0,k),me,...b.bots.slice(k)];
   for(const hid of[false,true]){seats.forEach(x=>take(x));take(d,hid)}
   b.hid=1;b.hands=[me];b.dealer=d.c;b.dord=d.o;b.bank-=b.bet;
-  if(val(d[0])===1)b.phase='ins';else peekBJ();draw()}
+  if(val(b.dealer[0])===1)b.phase='ins';else peekBJ();draw()}
 function insure(yes){const b=G.b,want=devOn()&&trueC()>=3&&b.bank>=b.bet/2,ok=yes===want;note('Insurance',want?'take it':'skip it',yes?'take it':'skip it');score('play',ok);
   b.coach=[ok,ok?`Correct to ${yes?'take':'skip'} insurance.`:want?`Take insurance at a true count of ${trueC()}.`:'Skip insurance here. It only pays at a Hi-Lo true count of +3 or more.'];
   if(yes){b.ins=b.bet/2;b.bank-=b.ins}peekBJ();draw()}
