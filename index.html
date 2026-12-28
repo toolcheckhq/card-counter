@@ -311,7 +311,7 @@ function viewTable(){
   const act={bet:b.bank<5?`<button class="go" data-a="buy">Buy in for ${cash(BUY)}</button>`:b.last&&b.bet===b.last&&!b.edit?`<div class="main"><button class="go hs re" data-a="deal">Rebet ${cash(b.bet)}</button><button class="ed" data-a="edit">Change bet</button></div>`:`<div class="row"><div class="spot" id="spot"><div class="pile">${pile(b.bet)}</div><b>${cash(b.bet)}</b></div><div class="row">${CH.slice().reverse().map(([v,c])=>`<button class="chip" data-chip="${v}" aria-label="Add $${v}" ${b.bet+v>Math.min(1000,b.bank)?'disabled':''}>${chip(v,c)}</button>`).join('')}</div><div class="row"><button data-a="clear">Clear bet</button><button class="go" data-a="deal" ${b.bet<5?'disabled':''}>Deal</button></div></div>`,
     due:'<button class="go" data-a="ask">Check my count</button>',
     ins:`<div class="row"><span>Insurance for ${cash(b.bet/2)}?</span><button data-a="insy" ${b.bank<b.bet/2?'disabled':''}>Take it</button><button data-a="insn">No thanks</button></div>`,
-    play:`<div class="main"><button class="hs" data-p="H">Hit</button><button class="hs" data-p="S">Stand</button><div class="side"><button data-p="D" ${o.dbl?'':'disabled'}>Double</button><button data-p="P" ${o.split?'':'disabled'}>Split</button></div></div>`}[k];
+    play:`<div class="main"><button class="hs" data-p="S">Stand</button><button class="hs" data-p="H">Hit</button><div class="side"><button data-p="D" ${o.dbl?'':'disabled'}>Double</button><button data-p="P" ${o.split?'':'disabled'}>Split</button></div></div>`}[k];
   const stack=h=>!h.res?`<div class="pile">${pile(h.bet)}</div>`:h.pay?`<div class="pile">${pile(h.bet)}${h.pay>h.bet?`<span class="pile pay" style="margin:0">${pile(h.pay-h.bet)}</span>`:''}</div>`:`<div class="pile">${paid?'':`<span class="pile lost" style="margin:0">${pile(h.bet)}</span>`}</div>`;
   return top+`<div class="top" style="--cw:clamp(58px,17vw,76px)">${tray()}<div class="mid">${D.length?fan(D,'d',!b.open,'58px,17vw,76px',b.dord)+`<p style="margin:6px auto 0">Dealer${b.open?`<span class="late"> ${total(D).t}</span>`:''}</p>`:''}</div>${SHOE}</div>`+
   `<svg class="arc" viewBox="0 0 480 58" role="img" aria-label="Blackjack pays 3 to 2"><path id="ap" d="M50 12Q240 74 430 12"/><path d="M20 20Q240 92 460 20" stroke="#c2627a" stroke-width="2"/><text text-anchor="middle"><textPath href="#ap" startOffset="50%">Blackjack pays 3 to 2</textPath></text></svg>`+
@@ -346,7 +346,7 @@ function motion(){
   all.forEach(e=>seen.add(e.dataset.k));if(b.open)seen.add('open');if(settle)seen.add('settle');
   if(t){S.style.setProperty('--wait',t+'ms');busy=performance.now()+t;S.querySelectorAll('.late').forEach(e=>{e.style.animation='none';e.offsetWidth;e.style.animation=''})}
   if(settle&&live)setTimeout(()=>{if(G.b===b&&b.act===-1)S.querySelectorAll('[data-won]').forEach(e=>e.classList.add('won'))},t+(off?0:350));
-  clearTimeout(after);after=setTimeout(()=>{side();if(t&&document.activeElement===document.body&&!matchMedia('(hover:none)').matches)(S.querySelector('.go:not(:disabled)')||S.querySelector('[data-p]'))?.focus({preventScroll:true})},t)}
+  clearTimeout(after);after=setTimeout(()=>{side();if(t&&document.activeElement===document.body&&!matchMedia('(hover:none)').matches)(S.querySelector('.go:not(:disabled)')||S.querySelector('[data-p=H]'))?.focus({preventScroll:true})},t)}
 
 /* Shared */
 function draw(){
