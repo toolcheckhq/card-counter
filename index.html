@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Card counting trainer</title>
+<meta name="theme-color" content="#560a21">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Card Count">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(font1.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(font1.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(font1.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Zilla Slab';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(font2.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Zilla Slab';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(font3.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root{color-scheme:dark;--felt:#7d1232;--deep:#560a21;--ink:#fff6ee;--soft:#f3c9cd;--line:#a8475f;--gold:#ffd76a;--card:#fffdf8;--slab:'Zilla Slab',Rockwell,Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:lining-nums}
+.w{max-width:1000px;margin:auto;padding-inline:16px}
+header .w{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding-block:14px}
+h1{font:700 28px/1.05 var(--slab);margin:0}
+h2{font:700 22px/1.1 var(--slab);margin:0 0 12px}
+nav{display:flex;gap:4px}
+button,select,input{font:600 16px/1.2 Figtree,system-ui,sans-serif;color:var(--ink);min-height:44px;border-radius:8px;border:1px solid var(--line);background:transparent;padding:8px 14px}
+button{cursor:pointer}button:hover{background:#ffffff1c}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+nav button{border-color:transparent}
+nav button[aria-selected=true],.chips button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+.go{background:var(--gold);border-color:var(--gold);color:#3b0716}.go:hover{background:#ffe59a}
+select{width:100%;background:var(--deep)}
+#stage{background:var(--felt);border-block:6px solid #3d0616}
+#stage .w{min-height:440px;padding-block:18px 22px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:14px;text-align:center}
+.bar{width:100%;min-height:44px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;color:var(--soft);font-size:15px}
+.bar button{font-size:15px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
+.cards{display:flex;gap:clamp(8px,2vw,20px);justify-content:center}
+.c{width:var(--cw,72px);aspect-ratio:5/7;background:var(--card);border-radius:calc(var(--cw,72px)*.08);box-shadow:0 3px 0 #0004;position:relative;color:#1c1620;flex:none}
+.c.r{color:#c8102e}
+.c b{position:absolute;left:8%;top:4%;font:700 calc(var(--cw,72px)*.33)/1 var(--slab)}
+.c svg{position:absolute;right:10%;bottom:9%;width:56%;fill:currentColor}
+.c.back{background:repeating-linear-gradient(45deg,#24407a 0 5px,#3459a3 5px 10px);border:4px solid var(--card)}
+.big{--cw:clamp(92px,25vw,168px)}
+.fan .c+.c{margin-left:calc(var(--cw,72px)*-.45)}.fan{display:flex;justify-content:center}
+.fan .c{box-shadow:-2px 2px 0 #0003}
+.tag{font:700 26px/1 var(--slab);margin-top:10px}
+.q{font:700 clamp(24px,5vw,34px)/1.1 var(--slab);margin:0}
+p{margin:0;max-width:62ch}
+.msg{min-height:24px}
+.good,.bad{font-weight:700;color:var(--gold)}.bad{color:#ffb9a8}
+.ans{display:flex;gap:6px;justify-content:center}
+.ans input{width:96px;text-align:center;font:700 30px/1 var(--slab);background:var(--deep);height:60px}
+.ans button{height:60px;min-width:52px;font-size:22px;padding:4px 8px}
+.recap{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-height:190px;overflow:auto}
+.recap span{background:var(--card);color:#1c1620;border-radius:5px;padding:3px 7px;font-weight:700;line-height:1.2;display:grid}
+.recap .r{color:#c8102e}.recap i{font:600 13px/1.2 Figtree,sans-serif;color:#5d4a52}
+.seat{padding:8px 10px;border-radius:10px;border:2px solid transparent}.seat.on{border-color:var(--gold)}
+.arc{width:min(100%,480px);display:block;fill:none}.arc text{fill:var(--soft);font:600 19px var(--slab)}
+.tray{display:flex;gap:clamp(18px,6vw,64px);align-items:center;justify-content:center;flex-wrap:wrap}
+.tray svg{width:210px;height:220px}
+.rc{font:700 clamp(64px,15vw,104px)/1 var(--slab)}
+.vals{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;text-align:center}
+.vals div{padding:8px 0;border-radius:6px;background:var(--felt);font:700 18px/1.2 var(--slab)}
+.vals .p{background:var(--card);color:#1c1620}.vals .n{background:#24407a}
+.vals span{display:block;font:700 15px/1.3 Figtree,sans-serif}
+section{padding-block:24px 4px}
+#set{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{font-size:14px;color:var(--soft);display:grid;gap:4px}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.st b{display:block;font:700 34px/1.1 var(--slab)}.st div{font-size:14px;color:var(--soft)}.st b{color:var(--ink)}
+footer{color:var(--soft);font-size:14px;padding-block:24px 36px}
+@media(max-width:480px){#stage.t .w{gap:5px;padding-block:8px 12px}#stage.t .arc{width:72%}.main .hs{min-height:92px}nav button{font-size:15px;white-space:nowrap}.bar{font-size:14px}.vals{gap:2px}.vals div{font-size:16px}#stage .w{min-height:460px}.w{padding-inline:12px}nav{width:100%}nav button{flex:1;padding-inline:4px}}
+#stage{overflow:hidden}
+#stage.t{background:radial-gradient(ellipse 75% 70% at 50% 28%,#9c1b42,#6b0e2a);border-block:12px solid #5b2d18;box-shadow:inset 0 5px 0 #8a4a2a,inset 0 -5px 0 #8a4a2a}
+.late{animation:late var(--wait,0ms) both}@keyframes late{from,to{visibility:hidden}}
+.late{animation-fill-mode:none}
+.cover{position:absolute;inset:0;border-radius:inherit;opacity:0;background:repeating-linear-gradient(45deg,#24407a 0 5px,#3459a3 5px 10px);border:4px solid var(--card)}
+.top{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;width:100%;align-items:start}
+.top>svg{width:64px;height:84px}.top .mid{min-height:calc(var(--cw)*1.4 + 32px)}
+.fan.many .c+.c{margin-left:calc(var(--cw)*-.68)}
+.pile{display:flex;justify-content:center;align-items:flex-end;gap:2px;min-height:26px;margin-top:6px}.pile svg{width:44px;display:block}
+.spot{width:104px;height:84px;border:2px solid var(--soft);border-radius:50%;display:grid;place-items:center;align-content:center}
+.spot .pile{margin:0}.spot .pile svg{width:38px}.pile{max-width:170px}.spot .pile{max-width:88px}
+.up{color:#6be492}.down{color:#ff7d72}.net{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;background:#2b0410;font-weight:700}
+.chip{border:0;padding:0;width:min(60px,16vw);height:min(60px,16vw);min-height:0;border-radius:50%;background:none}.chip:hover{background:none;transform:translateY(-3px)}.chip svg{width:100%;display:block;filter:drop-shadow(0 3px 0 #0005)}
+.rec{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px 12px;margin-block:16px}
+.rec div,.wl{font-size:14px;color:var(--soft)}.rec b{display:block;font:700 26px/1.15 var(--slab);color:var(--ink)}
+.big3{font:700 clamp(40px,9vw,60px)/1 var(--slab)}
+.split{display:flex;gap:2px;height:14px;margin:12px 0 6px}.split i{border-radius:4px;min-width:3px}
+.wl{display:flex;flex-wrap:wrap;gap:4px 18px}.wl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+#plot{position:relative}#plot svg{width:100%;height:170px;display:block;touch-action:pan-y}#tip{position:absolute;top:0;pointer-events:none;background:var(--card);color:#1c1620;border-radius:6px;padding:4px 8px;font-size:14px;font-weight:600;white-space:nowrap}
+#stage.t .w{gap:10px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 92px;gap:10px;width:min(100%,460px);margin:auto}
+.main button{padding-inline:4px}.main .hs{font:700 24px/1 var(--slab);min-height:98px;border:0;box-shadow:0 5px 0 #0005}
+.main .hs:active{transform:translateY(4px);box-shadow:0 1px 0 #0005}
+.main [data-p=H]{background:var(--gold);color:#3b0716}.main [data-p=H]:hover{background:#ffe59a}.main [data-p=S]{background:var(--ink);color:var(--deep)}.main [data-p=S]:hover{background:#fff}
+.main .side{display:grid;gap:10px}.main .side button{font-size:15px}
+.act{width:100%}
+.main .re{grid-column:span 2;background:var(--gold);color:#3b0716;min-height:76px}.main .re:hover{background:#ffe59a}.main .ed{font-size:15px}
+#stage{position:relative}.seat.won{border-color:var(--gold);background:#ffd76a2e}
+.bots{display:flex;justify-content:space-evenly;width:min(100%,640px);gap:4px;--cw:clamp(34px,9.500vw,46px)}
+.bot{flex:1 1 0;font-size:13px;line-height:1.25;color:var(--soft)}.bot .fan,.bot .none{min-height:calc(var(--cw)*1.4)}.bot .c b{font-size:calc(var(--cw)*.46)}.bot .c svg{width:46%}.bot .fan.many .c+.c{margin-left:calc(var(--cw)*-.55)}.bot>b{color:var(--ink);display:block;font-size:14px;margin-top:4px}
+.bot span{display:block;min-height:17px}
+.foot{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin-top:4px}.foot .pile{margin:0}
+h3{font:600 16px/1.3 Figtree,sans-serif;margin:20px 0 8px}
+html{background:var(--deep)}button,select{touch-action:manipulation}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+</style></head><body>
+<header><div class="w"><h1>Card counting trainer</h1>
+<nav role="tablist" id="nav"><button role="tab" data-m="count">Running count</button><button role="tab" data-m="tc">True count</button><button role="tab" data-m="table">Table</button></nav></div></header>
+<main><div id="stage"><div class="w" id="S"></div></div>
+<div class="w"><section><h2 id="vh"></h2><div class="vals" id="vals"></div></section>
+<section><h2>Practice settings</h2><div id="set"></div></section>
+<section><h2>Your table record</h2><div id="rec"></div><div id="chart"><h3>Bankroll after each round</h3><div id="plot"><svg role="img"></svg><div id="tip" hidden></div></div></div></section>
+<section><h2>Your accuracy</h2><div class="st" id="st"></div><p style="margin-top:16px"><button id="reset">Clear all stats</button></p></section>
+<footer><p id="rules"></p><p style="margin-top:8px">For practice away from the casino. Counting in your head is one thing; using a phone or any device to count at a real table is a crime in some places, including Nevada.</p></footer></div></main>
+<script>
+{
+/*ENGINE*/
+const R=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const SYS={hilo:{n:'Hi-Lo',v:[-1,1,1,1,1,1,0,0,0,-1],l:1},ko:{n:'KO (Knock-Out)',v:[-1,1,1,1,1,1,1,0,0,-1],l:1},hiopt:{n:'Hi-Opt I',v:[0,0,1,1,1,1,0,0,0,-1],l:1},omega:{n:'Omega II',v:[0,1,1,2,2,2,1,0,-1,-2],l:2},zen:{n:'Zen',v:[-1,1,1,2,2,2,1,0,0,-2],l:2}};
+const rank=c=>c%13,val=c=>Math.min(rank(c)+1,10);
+const tag=(c,s)=>SYS[s].v[val(c)-1];
+const irc=(s,d)=>s==='ko'?4-4*d:0;
+const shuffle=d=>{const a=Array.from({length:d*52},(_,i)=>i%52);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const total=h=>{let t=h.reduce((s,c)=>s+val(c),0),soft=h.some(c=>val(c)===1)&&t<=11;return{t:soft?t+10:t,soft}};
+const toInt=(x,mode)=>(mode==='trunc'?Math.trunc(x):Math.floor(x))+0||0;
+// Multi-deck basic strategy: double after split, no surrender. u = dealer upcard, ace = 11.
+function basic(h,up,o){
+  const u=up===1?11:up,{t,soft}=total(h),d=o.dbl,in_=(a,b)=>u>=a&&u<=b;
+  if(o.split){const p=val(h[0]);
+    if(p===1||p===8)return'P';
+    if((p===2||p===3||p===7)&&in_(2,7))return'P';
+    if(p===4&&in_(5,6))return'P';
+    if(p===6&&in_(2,6))return'P';
+    if(p===9&&(in_(2,6)||in_(8,9)))return'P'}
+  if(soft){
+    if(t>=20)return'S';
+    if(t===19)return o.h17&&u===6&&d?'D':'S';
+    if(t===18)return in_(o.h17?2:3,6)&&d?'D':in_(2,8)?'S':'H';
+    const lo=t===17?3:t>=15?4:5;
+    return t>=13&&in_(lo,6)&&d?'D':'H'}
+  if(t>=17)return'S';
+  if(t>=13)return in_(2,6)?'S':'H';
+  if(t===12)return in_(4,6)?'S':'H';
+  if(d&&((t===11&&(u<11||o.h17))||(t===10&&in_(2,9))||(t===9&&in_(3,6))))return'D';
+  return'H'}
+// Hi-Lo index plays on hard totals: [total, upcard, index, play at or above, play below]
+const IDX=[[15,10,4,'S','H'],[16,9,5,'S','H'],[12,2,3,'S','H'],[12,3,2,'S','H'],[12,4,0,'S','H'],[12,5,-2,'S','H'],[12,6,-1,'S','H'],[13,2,-1,'S','H'],[13,3,-2,'S','H'],[10,10,4,'D','H'],[10,11,4,'D','H'],[11,11,1,'D','H'],[9,2,1,'D','H'],[9,7,3,'D','H']];
+function best(h,up,o){
+  const b=basic(h,up,o);if(!o.dev||b==='P')return{a:b};
+  const{t,soft}=total(h),u=up===1?11:up;if(soft)return{a:b};
+  if(t===16&&u===10){const a=o.rc>0?'S':'H';return{a,why:a!==b?'with a running count above 0':''}}
+  for(const[T,U,i,hi,lo]of IDX)if(T===t&&U===u){
+    if(hi==='D'&&!o.dbl)break;
+    let k=i;if(o.h17){if(t===11)k=-99;if(t===10&&u===11)k=3;if(t===12&&u===6)k=-3}
+    const a=o.tc>=k?hi:lo;return{a,why:a!==b?`at a true count of ${o.tc}`:''}}
+  return{a:b}}
+const advise=(s,decks,rc,tc)=>{if(s==='ko')return rc>=4?8:rc>=({1:2,2:1,6:-4,8:-6})[decks]?4:1;const x=tc/SYS[s].l;return x<2?1:x<3?2:x<4?4:8};
+/*END*/
+const $=i=>document.getElementById(i),KEY='count-trainer-2';
+try{localStorage.removeItem('count-trainer-1')}catch{} // fresh start at the $100 bankroll
+
+const f=n=>n>0?'+'+n:n<0?'\u2212'+-n:'0';
+const PIP=['M12 1C8 7 2 10 2 15.500a4.800 4.800 0 0 0 8.500 3L9 23h6l-1.500-4.500a4.800 4.800 0 0 0 8.500-3C22 10 16 7 12 1z','M12 22C6 16 2 12.500 2 7.500A5.300 5.300 0 0 1 12 5a5.300 5.300 0 0 1 10 2.500C22 12.500 18 16 12 22z','M12 1l8.500 11L12 23 3.500 12z','M12 1a5 5 0 0 0-4.200 7.700A5 5 0 1 0 10.700 16.500L9 23h6l-1.700-6.500a5 5 0 1 0 2.900-7.800A5 5 0 0 0 12 1z'];
+const NAME=['spades','hearts','diamonds','clubs'];
+const card=c=>{const s=Math.floor(c/13);return`<div class="c ${s===1||s===2?'r':''}" role="img" aria-label="${R[rank(c)]} of ${NAME[s]}"><b>${R[rank(c)]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PIP[s]}"/></svg></div>`};
+const zero=()=>({count:[0,0,0,0],tc:[0,0,0,0],table:[0,0,0,0]}); // right, asked, streak, best
+let G={v:2,mode:'count',set:{sys:'hilo',decks:6,group:1,speed:1,every:15,round:'floor',h17:1,dev:0,deal:1,bots:2},stats:zero()};
+const BUY=100,UNIT=5,noRec=()=>({bank:BUY,buy:BUY,hands:0,w:0,l:0,p:0,bj:0,st:0,best:0,big:0,wag:0,rounds:0,hist:[BUY]});
+G.rec=noRec();
+const cash=n=>(n<0?'\u2212':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const net=()=>{const n=G.rec.bank-G.rec.buy;return n?`<span class="${n>0?'up':'down'}">${n>0?'+':''}${cash(n)}</span>`:'<span>$0</span>'};
+const still=()=>!+G.set.deal;
+let timer=0,busy=0,after=0,seen=new Set(),live=false,lastPos=-1;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({mode:G.mode,set:G.set,stats:G.stats,rec:G.rec}))}catch{}};
+const score=(m,ok)=>{const s=G.stats[m];s[1]++;if(ok){s[0]++;s[2]++;s[3]=Math.max(s[3],s[2])}else s[2]=0;save();side()};
+const cut=()=>Math.floor(G.set.decks*52*.75);
+const V=c=>tag(c,G.set.sys);
+
+/* Running count */
+const newCount=()=>{G.c={shoe:shuffle(G.set.decks),pos:0,rc:irc(G.set.sys,G.set.decks),phase:'idle',from:0,at:0,show:[12,17,33],peek:false}};
+const plan=()=>{const c=G.c,e=G.set.every;c.from=c.pos;c.start=c.rc;c.at=e?Math.min(cut(),c.pos+Math.max(3,Math.round(e*(.7+Math.random()*.6)))):cut()};
+function tick(){
+  clearTimeout(timer);const c=G.c;if(G.mode!=='count'||c.phase!=='run')return;
+  if(c.pos>=c.at){c.phase='ask';draw();return}
+  c.show=c.shoe.slice(c.pos,Math.min(c.pos+G.set.group,c.at));c.pos+=c.show.length;c.show.forEach(x=>c.rc+=V(x));draw();
+  if(G.set.speed)timer=setTimeout(tick,G.set.speed*1000)}
+function startCount(){const c=G.c;if(c.pos>=cut())newCount();plan();G.c.phase='run';tick()}
+const answerBox=label=>`<form id="af"><div class="ans"><button type="button" data-a="dn" aria-label="One lower">\u2212</button><input id="answer" aria-label="${label}" inputmode="numeric" autocomplete="off" placeholder="0"><button type="button" data-a="up" aria-label="One higher">+</button><button type="button" data-a="sg" aria-label="Switch sign">\u00b1</button></div><p style="margin:12px auto 0"><button class="go">Check</button></p></form>`;
+const recap=()=>{let n=G.c.start;return'<div class="recap" tabindex="0" aria-label="Cards since the last check">'+G.c.shoe.slice(G.c.from,G.c.pos).map(x=>{n+=V(x);const s=Math.floor(x/13);return`<span class="${s===1||s===2?'r':''}">${R[rank(x)]}<i>${f(n)}</i></span>`}).join('')+'</div>'};
+const verdict=(x,what)=>x.ok?`<p class="q good">Correct, ${f(x.real)}</p>`:`<p class="q bad">The ${what} is ${f(x.real)}, you said ${f(x.ans)}</p>`;
+function viewCount(){
+  const c=G.c,k=c.phase,top=`<div class="bar"><span>${k==='idle'?`${G.set.decks} deck${G.set.decks>1?'s':''}, starts at ${f(irc(G.set.sys,G.set.decks))}`:`${c.pos} of ${cut()} cards dealt`}</span>${k==='run'||k==='pause'?`<button data-a="peek">${c.peek?'Hide count':'Show count'}</button>`:''}</div>`;
+  if(k==='ask')return top+`<div><p class="q">What’s the running count?</p></div>${answerBox('Running count')}<span></span>`;
+  if(k==='res')return top+verdict(c,'running count')+`<div><p style="margin:0 auto 10px">Count after each card since the last check</p>${recap()}</div><button class="go" data-a="start">${c.pos>=cut()?'Shuffle and start a new shoe':'Keep counting'}</button>`;
+  const ex=k==='idle';
+  return top+`<div class="cards big">${c.show.map(x=>`<div>${card(x)}${ex?`<div class="tag">${f(V(x))}</div>`:''}</div>`).join('')}</div>
+  <p class="msg">${ex?'Add each card’s value to a total in your head. The cards will stop now and then and ask you for it.':c.peek?`<span class="good">Running count ${f(c.rc)}</span>`:''}</p>
+  <div class="row">${ex?'<button class="go" data-a="start">Start dealing</button>':!G.set.speed?'<button class="go" data-a="next">Next</button>':`<button class="go" data-a="pause">${k==='pause'?'Resume':'Pause'}</button>`}</div>`}
+
+/* True count */
+function newTC(){const D=G.set.decks,s=D<=2?.25:.5,n=Math.floor(D*.8/s);const out=s*(1+Math.floor(Math.random()*n)),left=D-out;
+  let rc=Math.round((Math.random()*12-5)*left);if(!rc)rc=2;G.t={out,left,rc,phase:'ask'}}
+function viewTC(){
+  if(G.set.sys==='ko')return`<span></span><div><p class="q">KO doesn’t need a true count</p><p style="margin:12px auto 0">It starts below zero so you can bet straight from the running count. Switch systems to practise this drill.</p></div><button class="go" data-a="hilo">Switch to Hi-Lo</button><span></span>`;
+  const t=G.t,D=G.set.decks,H=190,h=H*t.out/D;let l='';
+  for(let y=214-3;y>214-h;y-=4)l+=`<path d="M42 ${y}H138" stroke="#cbbfc0"/>`;
+  let m='';for(let i=1;i<=D;i++)m+=`<path d="M150 ${214-H*i/D}h10" stroke="#f3c9cd" stroke-width="2"/><text x="166" y="${214-H*i/D+5}" fill="#f3c9cd" font-size="14">${i}</text>`;
+  return`<div class="bar"><span>${D}-deck shoe</span><span>${G.set.round==='floor'?'Round down':'Drop the decimal'}</span></div>
+  <div class="tray"><div><svg viewBox="0 0 210 220" role="img" aria-label="Discard tray holding ${t.out} decks"><path d="M34 14V216H146V14" fill="#3d061699" stroke="#f3c9cd" stroke-width="3"/><rect x="42" y="${214-h}" width="96" height="${h}" fill="#fffdf8"/>${l}${m}</svg><p>Discard tray, in decks</p></div>
+  <div><div class="rc">${f(t.rc)}</div><p>Running count</p></div></div>
+  ${t.phase==='ask'?`<p class="q">What’s the true count?</p>${answerBox('True count')}`:verdict(t,'true count')+`<p>${D} \u2212 ${t.out} = ${t.left} decks left. ${f(t.rc)} \u00f7 ${t.left} = ${f(Math.round(t.rc/t.left*100)/100)}.</p><button class="go" data-a="newtc">Next one</button>`}`}
+
+/* Table */
+const newTable=()=>{seen.clear();busy=0;G.b={shoe:shuffle(G.set.decks),pos:0,rc:irc(G.set.sys,G.set.decks),phase:'bet',bots:mkBots(),dord:[],bet:Math.min(G.b?.bet||UNIT,Math.floor(G.rec.bank/5)*5),last:G.b?.last||0,edit:false,bank:G.rec.bank,hands:[],dealer:[],act:0,since:0,msg:'Tap chips to change your bet, then deal.',coach:'',peek:false}};
+const NAMES=['Maya','Leo','Rosa','Sam'];
+const before=()=>Math.ceil(G.b.bots.length/2); // seats that act ahead of you
+const mkBots=()=>NAMES.slice(0,+G.set.bots).map((n,i)=>({n,id:'b'+i,c:[],o:[],bet:[5,10,15,20,50][Math.floor(Math.random()*5)]}));
+const take=(h,hid)=>{h.o.push(G.b.pos);h.c.push(pull(hid))};
+// Small shoes shuffle sooner at a full table so a round never runs out of cards
+const cutT=()=>Math.min(cut(),G.set.decks*52-(+G.set.bots+2)*5);
+function botsPlay(list){const b=G.b;for(const h of list){if(isBJ(h))continue;
+  for(;;){if(total(h.c).t>=21)break;const a=basic(h.c,val(b.dealer[0]),{dbl:h.c.length===2,split:false,h17:!!+G.set.h17});if(a==='S')break;take(h);if(a==='D'){h.bet*=2;break}}}}
+const pull=hid=>{const b=G.b;if(b.pos>=b.shoe.length)b.shoe.push(...shuffle(1));const c=b.shoe[b.pos++];if(!hid)b.rc+=V(c);return c};
+const left=()=>Math.max(.5,Math.round((G.b.shoe.length-G.b.pos)/26)/2);
+const trueC=()=>toInt(G.b.rc/left(),G.set.round);
+const devOn=()=>!!+G.set.dev&&G.set.sys==='hilo';
+const isBJ=h=>h.c.length===2&&!h.sp&&total(h.c).t===21;
+const can=()=>{const b=G.b,h=b.hands[b.act],two=h.c.length===2;return{dbl:two&&b.bank>=h.bet,split:two&&b.bank>=h.bet&&val(h.c[0])===val(h.c[1])&&b.hands.length<4,h17:!!+G.set.h17,dev:devOn(),rc:b.rc,tc:trueC()}};
+function deal(){const b=G.b;if(b.phase!=='bet'||b.bet<5||b.bet>b.bank)return;seen.clear();b.last=b.bet;b.edit=false;b.g=0;b.coach='';b.msg='';b.ins=0;b.open=false;b.act=0;
+  b.bots=mkBots();const me={c:[],o:[],bet:b.bet,id:0},d={c:[],o:[]},k=before(),seats=[...b.bots.slice(0,k),me,...b.bots.slice(k)];
+  for(const hid of[false,true]){seats.forEach(x=>take(x));take(d,hid)}
+  b.hid=1;b.hands=[me];b.dealer=d.c;b.dord=d.o;b.bank-=b.bet;
+  if(val(d[0])===1)b.phase='ins';else peekBJ();draw()}
+function insure(yes){const b=G.b,want=devOn()&&trueC()>=3&&b.bank>=b.bet/2,ok=yes===want;score('table',ok);
+  b.coach=[ok,ok?`Correct to ${yes?'take':'skip'} insurance.`:want?`Take insurance at a true count of ${trueC()}.`:'Skip insurance here. It only pays at a Hi-Lo true count of +3 or more.'];
+  if(yes){b.ins=b.bet/2;b.bank-=b.ins}peekBJ();draw()}
+function peekBJ(){const b=G.b;b.phase='play';if(total(b.dealer).t===21){finish();return}botsPlay(b.bots.slice(0,before()));if(isBJ(b.hands[0]))finish()}
+const VERB={H:'hit',S:'stand',D:'double',P:'split'};
+function play(a){const b=G.b;if(b.phase!=='play')return;const h=b.hands[b.act],o=can();if(a==='D'&&!o.dbl||a==='P'&&!o.split)return;
+  const w=best(h.c,val(b.dealer[0]),o),ok=w.a===a,{t,soft}=total(h.c),u=val(b.dealer[0])===1?'an ace':val(b.dealer[0]);
+  const what=o.split?(val(h.c[0])===1?'a pair of aces':`a pair of ${val(h.c[0])}s`):(soft?'soft ':'')+t;
+  score('table',ok);b.coach=[ok,`${ok?'Correct':'You '+(VERB[a]==='hit'||VERB[a]==='split'?VERB[a]:a==='S'?'stood':'doubled')+', but the play is'}: ${VERB[w.a]} ${what} against ${u}${w.why?' '+w.why:''}.`];
+  if(a==='H')take(h);
+  if(a==='S')h.done=1;
+  if(a==='D'){b.bank-=h.bet;h.bet*=2;take(h);h.done=1}
+  if(a==='P'){const[x,y]=h.c,ace=val(x)===1;b.bank-=h.bet;const mk=q=>{const id=b.hid++;seen.add(id+'-0');const x={id,c:[q],o:[0],bet:h.bet,sp:1,done:ace?1:0};take(x);return x};b.hands.splice(b.act,1,mk(x),mk(y))}
+  while(b.act<b.hands.length&&(b.hands[b.act].done||total(b.hands[b.act].c).t>=21))b.act++;
+  if(b.act>=b.hands.length)finish();draw()}
+function finish(){const b=G.b,d=b.dealer,dBJ=total(d).t===21;if(!dBJ)botsPlay(b.bots.slice(before()));b.open=true;b.rc+=V(d[1]);
+  if(!dBJ&&[...b.hands,...b.bots].some(h=>total(h.c).t<=21&&!isBJ(h)))for(;;){const{t,soft}=total(d);if(t>17||t===17&&!(soft&&+G.set.h17))break;take({c:d,o:b.dord})}
+  const D=total(d).t;let won=b.ins&&dBJ?b.ins*3:0,staked=b.ins||0;
+  for(const h of b.hands){const t=total(h.c).t;staked+=h.bet;let r;
+    if(isBJ(h)&&!dBJ)r=['Blackjack',2.5];else if(t>21)r=['Bust',0];else if(dBJ&&!isBJ(h))r=['Lose',0];else if(D>21||t>D)r=['Win',2];else r=t===D?['Push',1]:['Lose',0];
+    h.res=r[0];h.pay=h.bet*r[1];won+=h.pay;
+    const c=G.rec;c.hands++;c.wag+=h.bet;if(r[1]>1){c.w++;c.st=c.st>0?c.st+1:1;c.best=Math.max(c.best,c.st)}else if(r[1]<1){c.l++;c.st=c.st<0?c.st-1:-1}else c.p++;if(isBJ(h))c.bj++}
+  b.bank+=won;const g=won-staked,c=G.rec;c.bank=b.bank;c.big=Math.max(c.big,g);c.rounds++;c.hist.push(b.bank);if(c.hist.length>300)c.hist.shift();save();b.bet=Math.min(b.bet,Math.floor(b.bank/5)*5)||(b.bank>=5?5:0);
+  b.msg=`${dBJ?'Dealer has blackjack. ':D>21?'Dealer busts. ':`Dealer has ${D}. `}${g>0?'':g?`You lose ${cash(-g)}.`:'You break even.'}`;b.g=g;
+  for(const h of b.bots){const t=total(h.c).t,bj=isBJ(h);h.res=bj&&!dBJ?'blackjack':t>21?'bust':dBJ&&!bj?'lose':D>21||t>D?'win':t===D?'push':'lose'}
+  b.act=-1;b.phase='bet';if(++b.since>=3||b.pos>=cutT())b.phase='due'}
+const CH=[[100,'#26222b','#0f0d12'],[50,'#c9620e','#8c4206'],[20,'#1f8a4c','#125c31'],[10,'#2d5fc4','#1c3f88'],[5,'#d8402f','#99251a']];
+const pile=n=>{const cols=[];for(const[v,c,d]of CH){let k=Math.floor(n/v);n-=k*v;if(k)cols.push([Math.min(k,8),c,d])}
+  return cols.map(([k,c,d])=>{let g='';const H=28+k*7;for(let i=0;i<k;i++){const y=H-18-i*7;g+=`<path d="M3 ${y}v7a23 9 0 0 0 46 0v-7z" fill="${d}"/><path d="M10 ${y+6}v7l6 2v-7zM36 ${y+8}v7l6-2v-7z" fill="#fff6ee"/><ellipse cx="26" cy="${y}" rx="23" ry="9" fill="${c}" stroke="#fff6ee55"/>`;if(i===k-1)g+=`<ellipse cx="26" cy="${y}" rx="14" ry="5" fill="none" stroke="#fff6ee" stroke-width="1.500"/>`}return`<svg viewBox="0 0 52 ${H}" aria-hidden="true">${g}</svg>`}).join('')};
+const chip=(v,c)=>`<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="${c}"/><circle cx="30" cy="30" r="25.500" fill="none" stroke="#fff6ee" stroke-width="7" stroke-dasharray="8.900 17.800"/><circle cx="30" cy="30" r="19" fill="${c}" stroke="#fff6ee" stroke-width="1.500"/><text x="30" y="35.500" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">$${v}</text></svg>`;
+const fan=(h,id,hide,size,o)=>`<div class="fan ${h.length>4?'many':''}" ${size?`style="--cw:clamp(${size})"`:''}>${h.map((c,i)=>(hide&&i===1?'<div class="c back" role="img" aria-label="Face-down card"></div>':card(c)).replace('<div ',`<div data-k="${id}-${i}" data-n="${o[i]}" `)).join('')}</div>`;
+const SHOE='<svg id="shoe" viewBox="0 0 64 84" role="img" aria-label="Card shoe"><path d="M14 4h42l6 58-10 18H8L2 58z" fill="#1b1118"/><path d="M14 4h42l6 58H2z" fill="#3a2630"/><path d="M18 9h34l2 20H16z" fill="#fffdf8"/><path d="M17.700 13h35M17.300 17h35.500M17 21h36.300M16.600 25h37" stroke="#c9bcbd"/><path d="M10 62h44l-6 13H15z" fill="#3459a3" stroke="#fffdf8" stroke-width="3"/></svg>';
+const tray=()=>{const b=G.b,n=Math.max(0,b.pos-[...b.hands,...b.bots].reduce((x,h)=>x+h.c.length,b.dealer.length)),h=66*n/b.shoe.length;return`<svg viewBox="0 0 64 84" role="img" aria-label="Discard tray"><path d="M6 6v74h52V6" fill="#3d061699" stroke="#f3c9cd" stroke-width="2.500"/><rect x="11" y="${77-h}" width="42" height="${h}" fill="#fffdf8"/></svg>`};
+function viewTable(){
+  const b=G.b,k=b.phase,done=b.act===-1,top=`<div class="bar"><span class="${done?'late':''}">Bankroll <b style="color:var(--ink)">${cash(b.bank)}</b> <span class="net">${net()}</span></span>${k==='ask'||k==='due'||k==='res'?'':`<button data-a="peek">${b.peek?'Hide count':'Show count'}</button>`}</div>`;
+  if(k==='ask')return top+`<p class="q">What’s the running count?</p>${answerBox('Running count')}<span></span>`;
+  if(k==='res'){const n=advise(G.set.sys,G.set.decks,b.rc,trueC()),end=b.pos>=cutT();return top+verdict(b,'running count')+`<p>${end?'The cut card is out, so the shoe gets shuffled and the count starts over.':`${G.set.sys==='ko'?'':`With about ${left()} decks left, the true count is ${f(trueC())}. `}On a 1 to 8 spread with ${cash(UNIT)} units, bet ${cash(n*UNIT)}.`}</p><button class="go" data-a="tnext">${end?'Shuffle':'Next hand'}</button><span></span>`}
+  const D=b.dealer,o=k==='play'?can():{},n=b.hands.length>1,paid=seen.has('settle')||still();
+  const act={bet:b.bank<5?`<button class="go" data-a="buy">Buy in for ${cash(BUY)}</button>`:b.last&&b.bet===b.last&&!b.edit?`<div class="main"><button class="go hs re" data-a="deal">Rebet ${cash(b.bet)}</button><button class="ed" data-a="edit">Change bet</button></div>`:`<div class="row"><div class="spot" id="spot"><div class="pile">${pile(b.bet)}</div><b>${cash(b.bet)}</b></div><div class="row">${CH.slice().reverse().map(([v,c])=>`<button class="chip" data-chip="${v}" aria-label="Add $${v}" ${b.bet+v>Math.min(1000,b.bank)?'disabled':''}>${chip(v,c)}</button>`).join('')}</div><div class="row"><button data-a="clear">Clear bet</button><button class="go" data-a="deal" ${b.bet<5?'disabled':''}>Deal</button></div></div>`,
+    due:'<button class="go" data-a="ask">Check my count</button>',
+    ins:`<div class="row"><span>Insurance for ${cash(b.bet/2)}?</span><button data-a="insy" ${b.bank<b.bet/2?'disabled':''}>Take it</button><button data-a="insn">No thanks</button></div>`,
+    play:`<div class="main"><button class="hs" data-p="H">Hit</button><button class="hs" data-p="S">Stand</button><div class="side"><button data-p="D" ${o.dbl?'':'disabled'}>Double</button><button data-p="P" ${o.split?'':'disabled'}>Split</button></div></div>`}[k];
+  const stack=h=>!h.res?`<div class="pile">${pile(h.bet)}</div>`:h.pay?`<div class="pile">${pile(h.bet)}${h.pay>h.bet?`<span class="pile pay" style="margin:0">${pile(h.pay-h.bet)}</span>`:''}</div>`:`<div class="pile">${paid?'':`<span class="pile lost" style="margin:0">${pile(h.bet)}</span>`}</div>`;
+  return top+`<div class="top" style="--cw:clamp(58px,17vw,76px)">${tray()}<div class="mid">${D.length?fan(D,'d',!b.open,'58px,17vw,76px',b.dord)+`<p style="margin:6px auto 0">Dealer${b.open?`<span class="late"> ${total(D).t}</span>`:''}</p>`:''}</div>${SHOE}</div>`+
+  `<svg class="arc" viewBox="0 0 480 58" role="img" aria-label="Blackjack pays 3 to 2"><path id="ap" d="M50 12Q240 74 430 12"/><path d="M20 20Q240 92 460 20" stroke="#c2627a" stroke-width="2"/><text text-anchor="middle"><textPath href="#ap" startOffset="50%">Blackjack pays 3 to 2</textPath></text></svg>`+
+  (b.bots.length?`<div class="bots">${b.bots.slice().reverse().map(h=>`<div class="bot">${h.c.length?fan(h.c,h.id,false,'',h.o):'<div class="none"></div>'}<b>${h.n}</b><span class="late">${h.c.length?`${total(h.c).t}${h.res?', '+h.res:total(h.c).t>21?', bust':''}`:'Bet '+cash(h.bet)}</span></div>`).join('')}</div>`:'')+
+  (b.hands.length?`<div class="row">${b.hands.map((h,i)=>`<div class="seat ${n&&i===b.act?'on':''} ${paid&&h.pay>h.bet?'won':''}" ${h.pay>h.bet?'data-won':''}>${fan(h.c,h.id,false,n?'44px,13vw,56px':'58px,17vw,76px',h.o)}<div class="foot">${stack(h)}<p class="late">${total(h.c).soft&&total(h.c).t<21?'Soft ':''}${total(h.c).t}, ${h.res?h.res.toLowerCase():'bet '+cash(h.bet)}</p></div></div>`).join('')}</div>`:'')+
+  `<div class="msg late" aria-live="polite">${b.coach?`<p class="${b.coach[0]?'good':'bad'}">${b.coach[1]}</p>`:''}${done&&b.g>0?`<p class="q up" style="margin-inline:auto">You win ${cash(b.g)}!</p>`:''}<p style="margin-inline:auto">${b.msg}</p>${b.peek?`<p class="good" style="margin-inline:auto">Running count ${f(b.rc)}${G.set.sys==='ko'?'':', true count '+f(trueC())}</p>`:''}</div><div class="late act">${act}</div>`}
+
+/* Motion: cards leave the shoe in dealing order, then totals, results and buttons appear. */
+function fly(el,from,delay,dur,flip){const q=el.getBoundingClientRect(),x=from.left+from.width/2-q.left-q.width/2,y=from.top+from.height*.8-q.top-q.height/2;
+  el.animate([{transform:`translate(${x}px,${y}px) rotate(-28deg)`,opacity:0},{opacity:1,offset:.08},{transform:'none',opacity:1}],{duration:dur,delay,fill:'backwards',easing:'cubic-bezier(.4,.1,.35,1)'});
+  if(flip)turn(el,delay+dur-40)}
+function turn(el,at){const v=document.createElement('div');v.className='cover';el.append(v);
+  v.animate([{opacity:1},{opacity:1}],{duration:at+120}).onfinish=()=>v.remove();
+  el.animate([{scale:'1 1'},{scale:'0 1'},{scale:'1 1'}],{duration:240,delay:at})}
+function motion(){
+  const S=$('S'),off=still()||!live,K=+G.set.deal,F=780*K,A=430*K,Z=700*K;S.style.setProperty('--wait','0ms');
+  if(G.mode==='count'){const c=G.c;if(c.phase==='run'&&c.pos!==lastPos&&!off){const w=$('stage').getBoundingClientRect(),d=K*(G.set.speed?Math.min(550,G.set.speed*480):450);
+      S.querySelectorAll('.big .c').forEach((el,i)=>fly(el,{left:w.right,width:120,top:w.top,height:0},i*d*.2,d))}lastPos=c.pos;return}
+  if(G.mode!=='table'||!$('shoe'))return;
+  const b=G.b,all=[...S.querySelectorAll('[data-k]')],fresh=all.filter(e=>!seen.has(e.dataset.k)),dl=e=>e.dataset.k[0]==='d';
+  fresh.sort((x,y)=>x.dataset.n-y.dataset.n);
+  const gap=G.b.bots.length?300*K:A;let t=0,last=0,flip=b.open&&!seen.has('open');const settle=b.act===-1&&!seen.has('settle');
+  S.querySelectorAll('.bot').forEach(x=>{if(!settle&&!fresh.some(e=>x.contains(e)))x.querySelector('.late').classList.remove('late')});
+  if(!off){const shoe=$('shoe').getBoundingClientRect(),rest=()=>{if(last)t+=F-last+200;last=0};
+    const show=()=>{rest();turn(S.querySelector('[data-k="d-1"]'),t+80);t+=420;flip=false};
+    for(const e of fresh){const k=e.dataset.k,hole=k==='d-1';if(flip&&dl(e)&&k!=='d-0'&&!hole)show();
+      fly(e,shoe,t,F,!hole);last=dl(e)&&k!=='d-0'&&!hole?Z:gap;t+=last}
+    if(flip)show();else rest();
+    if(settle){const m=S.querySelector('.mid').getBoundingClientRect();
+      S.querySelectorAll('.pay').forEach(e=>fly(e,m,t+150,450));
+      S.querySelectorAll('.lost').forEach(e=>{const q=e.getBoundingClientRect();e.animate([{transform:'none',opacity:1},{transform:`translate(${m.left+m.width/2-q.left-q.width/2}px,${m.top-q.top}px)`,opacity:0}],{duration:500,delay:t+150,fill:'forwards',easing:'ease-in'})})}}
+  all.forEach(e=>seen.add(e.dataset.k));if(b.open)seen.add('open');if(settle)seen.add('settle');
+  if(t){S.style.setProperty('--wait',t+'ms');busy=performance.now()+t;S.querySelectorAll('.late').forEach(e=>{e.style.animation='none';e.offsetWidth;e.style.animation=''})}
+  if(settle&&live)setTimeout(()=>{if(G.b===b&&b.act===-1)S.querySelectorAll('[data-won]').forEach(e=>e.classList.add('won'))},t+(off?0:350));
+  clearTimeout(after);after=setTimeout(()=>{side();if(t&&document.activeElement===document.body&&!matchMedia('(hover:none)').matches)(S.querySelector('.go:not(:disabled)')||S.querySelector('[data-p]'))?.focus({preventScroll:true})},t)}
+
+/* Shared */
+function draw(){
+  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===G.mode));
+  $('stage').classList.toggle('t',G.mode==='table');
+  const had=document.activeElement?.closest?.('#S')?document.activeElement.dataset:null;
+  $('S').innerHTML={count:viewCount,tc:viewTC,table:viewTable}[G.mode]();motion();
+  if($('answer')&&matchMedia('(hover:hover)').matches)$('answer').focus({preventScroll:true});
+  else if(had){const e=had.a?$('S').querySelector(`[data-a="${had.a}"]`):had.chip?$('S').querySelector(`[data-chip="${had.chip}"]:not(:disabled)`):had.p?$('S').querySelector(`[data-p="${had.p}"]:not(:disabled)`):null;(e||$('S').querySelector('.go'))?.focus({preventScroll:true})}}
+const OPT={sys:['Counting system',Object.entries(SYS).map(([k,s])=>[k,s.n])],decks:['Decks',[[1,'1 deck'],[2,'2 decks'],[6,'6 decks'],[8,'8 decks']]],
+ group:['Cards at a time',[[1,'One'],[2,'Two'],[3,'Three']]],speed:['Pace',[[0,'Tap for each'],[2,'2 seconds'],[1.5,'1.5 seconds'],[1,'1 second'],[.7,'0.7 seconds'],[.5,'0.5 seconds'],[.35,'0.35 seconds']]],
+ every:['Ask me every',[[8,'~8 cards'],[15,'~15 cards'],[30,'~30 cards'],[0,'End of shoe']]],
+ round:['True count rounding',[['floor','Round down'],['trunc','Drop the decimal']]],h17:['Dealer on soft 17',[[1,'Hits'],[0,'Stands']]],deal:['Dealing speed',[[1,'Casino pace'],[.5,'Quick'],[0,'No sliding']]],bots:['Other players',[[0,'None'],[1,'1 player'],[2,'2 players'],[3,'3 players'],[4,'4 players']]],dev:['Coach me on',[[0,'Basic strategy'],[1,'Basic + Hi-Lo index plays']]]};
+const USE={count:['sys','decks','group','speed','every','deal'],tc:['sys','decks','round'],table:['bots','sys','decks','h17','dev','round','deal']};
+function side(){
+  const s=SYS[G.set.sys];$('vh').textContent=s.n+' card values';
+  $('vals').innerHTML=s.v.map((v,i)=>`<div class="${v>0?'p':v<0?'n':''}">${i===9?'10':R[i]}<span>${f(v)}</span></div>`).join('');
+  $('st').innerHTML=[['count','running counts'],['tc','true counts'],['table','table decisions and counts']].map(([m,n])=>{const x=G.stats[m];return`<div><b>${x[1]?Math.round(x[0]/x[1]*100)+'%':'\u2013'}</b>${x[1]?`${x[0]} of ${x[1]} ${n}<br>Best streak ${x[3]}`:`No ${n} yet`}</div>`}).join('');
+  record();
+  $('rules').textContent='10, jack, queen and king all count as 10. The shoe is dealt to 75%. '+(G.set.sys==='ko'?`With ${G.set.decks} deck${G.set.decks>1?'s':''}, KO starts at ${f(irc('ko',G.set.decks))}. `:'')+(G.mode==='table'?'Table coaching uses the standard chart for 4 to 8 decks: double any two cards, double after split, split to four hands, one card on split aces, no surrender. A few plays differ with 1 or 2 decks. '+(+G.set.dev&&G.set.sys!=='hilo'?'Index plays only apply with Hi-Lo, so basic strategy is used now. ':''):'')+'Other players use basic strategy but never split, and count toward the shoe, not your stats. With 1 or 2 decks and a full table, the shuffle can come sooner. Bets run from $5 to $1,000. Stats are kept in this browser only.'}
+function record(){
+  const c=G.rec,n=c.hands,pc=x=>Math.round(x/n*100);$('chart').hidden=!n;
+  if(!n){$('rec').innerHTML='<p>Play a hand at the table and your wins, losses and bankroll show up here.</p>';return}
+  const T=[['Net result',net()],['Hands played',n],['Win rate',pc(c.w)+'%'],['Blackjacks',c.bj],['Current streak',c.st?`${Math.abs(c.st)} ${c.st>0?(c.st>1?'wins':'win'):(c.st<-1?'losses':'loss')}`:'None'],['Best win streak',c.best],['Biggest win',cash(c.big)],['Average bet',cash(Math.round(c.wag/n))]];
+  const B=[['Wins',c.w,'#ffd76a'],['Losses',c.l,'#6f9bf0'],['Pushes',c.p,'#c9a3ab']];
+  $('rec').innerHTML=`<div class="big3" aria-label="${c.w} wins, ${c.l} losses, ${c.p} pushes">${c.w}\u2013${c.l}\u2013${c.p}</div><div class="split" aria-hidden="true">${B.filter(x=>x[1]).map(x=>`<i title="${x[0]}: ${x[1]}" style="flex:${x[1]};background:${x[2]}"></i>`).join('')}</div><div class="wl">${B.map(x=>`<span><i style="background:${x[2]}"></i>${x[0]} ${x[1]} (${pc(x[1])}%)</span>`).join('')}</div><div class="rec">${T.map(([a,v])=>`<div><b>${v}</b>${a}</div>`).join('')}</div>`;
+  plot()}
+let PT=null;
+function plot(){const g=$('plot').querySelector('svg'),W=g.clientWidth,H=170,a=G.rec.hist;if(!W||a.length<2)return;
+  let lo=Math.min(...a),hi=Math.max(...a);if(hi===lo){lo-=10;hi+=10}const L=8,X=i=>L+i*(W-L-70)/(a.length-1),Y=v=>14+(hi-v)*(H-28)/(hi-lo);PT={a,X,Y,H};
+  const ly=Y(a.at(-1)),lab=[hi,lo].filter(v=>Math.abs(Y(v)-ly)>18);
+  g.setAttribute('viewBox',`0 0 ${W} ${H}`);g.setAttribute('aria-label',`Bankroll over the last ${a.length-1} rounds, from ${cash(a[0])} to ${cash(a.at(-1))}. Low ${cash(lo)}, high ${cash(hi)}.`);
+  g.innerHTML=[hi,lo].map(v=>`<path d="M${L} ${Y(v)}H${W-66}" stroke="#a8475f" stroke-width="1"/>`).join('')+lab.map(v=>`<text x="${W-60}" y="${Y(v)+5}" font-size="13" fill="#f3c9cd">${cash(v)}</text>`).join('')+
+  `<path d="M${a.map((v,i)=>X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('L')}" fill="none" stroke="#ffd76a" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(a.length-1)}" cy="${ly}" r="4.500" fill="#ffd76a" stroke="#560a21" stroke-width="2"/><text x="${W-60}" y="${ly+5}" font-size="14" font-weight="700" fill="#fff6ee">${cash(a.at(-1))}</text><g id="hair"></g>`}
+$('plot').addEventListener('pointermove',e=>{if(!PT)return;const{a,X,Y,H}=PT,q=$('plot').getBoundingClientRect(),i=Math.max(0,Math.min(a.length-1,Math.round((e.clientX-q.left-X(0))/(X(1)-X(0)))));
+  $('hair').innerHTML=`<path d="M${X(i)} 0V${H}" stroke="#f3c9cd"/><circle cx="${X(i)}" cy="${Y(a[i])}" r="5" fill="#ffd76a" stroke="#560a21" stroke-width="2"/>`;
+  const n=G.rec.rounds-(a.length-1)+i,t=$('tip');t.hidden=false;t.textContent=`${n?'Round '+n:'Start'}: ${cash(a[i])}`;t.style.left=Math.max(0,Math.min(q.width-t.offsetWidth,X(i)-t.offsetWidth/2))+'px'});
+$('plot').addEventListener('pointerleave',()=>{$('tip').hidden=true;if($('hair'))$('hair').innerHTML=''});
+const ro=new ResizeObserver(()=>{if(G.rec.hands)plot()});ro.observe($('plot'));
+function settings(){$('set').innerHTML=USE[G.mode].map(k=>`<label>${OPT[k][0]}<select id="s-${k}" data-k="${k}">${OPT[k][1].map(([v,n])=>`<option value="${v}"${String(G.set[k])===String(v)?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')}
+const freshAll=()=>{clearTimeout(timer);newCount();newTC();newTable()};
+const pause=()=>{if(G.c.phase==='run'&&G.set.speed){clearTimeout(timer);G.c.phase='pause';return true}};
+function check(){
+  const s=$('answer').value.trim().replace(/[\u2212\u2013]/g,'-');if(!/^[+-]?\d{1,3}$/.test(s)){$('answer').focus();return}
+  const ans=+s+0||0,x=G.mode==='count'?G.c:G.mode==='tc'?G.t:G.b;
+  x.ans=ans;x.real=G.mode==='tc'?toInt(x.rc/x.left,G.set.round):x.rc;x.ok=ans===x.real;x.phase='res';if(G.mode==='table')x.since=0;score(G.mode,x.ok);draw();$('S').querySelector('.go')?.focus({preventScroll:true})}
+const bump=d=>{const e=$('answer'),n=parseInt(e.value.replace('\u2212','-'),10)||0;e.value=d==='sg'?-n||0:n+d};
+const ACT={start:startCount,next:tick,pause(){if(!pause()){G.c.phase='run';tick()}else draw()},peek(){const x=G.mode==='count'?G.c:G.b;x.peek=!x.peek;draw()},
+ hilo(){G.set.sys='hilo';freshAll();save();settings();side();draw()},newtc(){newTC();draw()},deal,ask(){G.b.phase='ask';draw()},insy(){insure(true)},insn(){insure(false)},
+ edit(){G.b.edit=true;draw()},clear(){G.b.bet=0;G.b.edit=true;draw()},buy(){const c=G.rec;c.buy+=BUY;c.bank+=BUY;G.b.bank=c.bank;G.b.bet=UNIT;G.b.edit=true;save();draw()},
+ tnext(){const b=G.b;if(b.pos>=cutT())newTable();else{b.phase='bet';b.bots=mkBots();b.hands=[];b.dealer=[];b.coach='';b.g=0;b.msg='Rebet, or change your bet for this count.'}draw()},dn(){bump(-1)},up(){bump(1)},sg(){bump('sg')}};
+$('S').addEventListener('click',e=>{if(G.mode==='table'&&performance.now()<busy)return;const d=e.target.closest('button')?.dataset;if(!d)return;if(d.a)ACT[d.a]();else if(d.p)play(d.p);else if(d.chip){G.b.bet=Math.min(1000,G.b.bank,G.b.bet+ +d.chip);G.b.edit=true;draw();if(!still())$('spot').firstChild.animate([{transform:'translateY(-16px)'},{transform:'none'}],{duration:160,easing:'ease-in'})}});
+$('S').addEventListener('submit',e=>{e.preventDefault();check()});
+$('nav').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;pause();G.mode=m;save();settings();side();draw()});
+$('set').addEventListener('change',e=>{const k=e.target.dataset.k,v=e.target.value;G.set[k]=isNaN(v)?v:+v;save();
+  if(k==='sys'||k==='decks')freshAll();else if(k==='round')newTC();else if(k==='bots'){const b=G.b;if(b.phase==='bet'){b.bots=mkBots();b.hands=[];b.dealer=[];b.msg='Set your bet and deal.';b.coach=''}}
+  else if(G.c.phase==='run'||G.c.phase==='pause'){clearTimeout(timer);G.c.phase=G.set.speed?'pause':'run'}
+  side();draw()});
+let sure=0;$('reset').addEventListener('click',e=>{const t=e.target;if(!sure){sure=setTimeout(()=>{sure=0;t.textContent='Clear all stats'},4000);t.textContent='Tap again to clear everything';return}clearTimeout(sure);sure=0;t.textContent='Clear all stats';G.stats=zero();G.rec=noRec();G.b=null;newTable();save();side();draw()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&pause())draw()});
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toUpperCase();if(G.mode==='table'&&performance.now()<busy)return;
+  if(G.mode==='table'&&VERB[k]){play(k);return}
+  if(k===' '&&e.target.tagName!=='BUTTON'){const g=$('S').querySelector('.go');if(g){e.preventDefault();g.click()}}});
+const h=window.claude?.hot;
+function boot(d){
+  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(s&&s.set&&s.stats)G={v:2,mode:USE[s.mode]?s.mode:'count',set:{...G.set,...s.set},stats:{...zero(),...s.stats},rec:{...noRec(),...s.rec}};
+  freshAll();if(d&&d.v===2&&d.c&&d.b&&d.rec&&d.b.bots){G=d;if(G.c.phase==='run'&&G.set.speed)G.c.phase='pause'}
+  settings();side();draw();live=true}
+h?.snapshot?.(()=>G);
+if(h?.ready)h.ready(boot);else boot(h?.data);
+}
+</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
