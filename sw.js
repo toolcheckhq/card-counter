@@ -1,5 +1,5 @@
 // Uses the newest version when online and the saved copy when offline.
-const C='card-count-1',FILES=["./", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "font1.woff2", "font2.woff2", "font3.woff2"];
+const C='card-count-2',FILES=["./", "holdem.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "font1.woff2", "font2.woff2", "font3.woff2"];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;
