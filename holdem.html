@@ -70,7 +70,7 @@ select{width:100%;background:var(--deep)}
 .p{border:2px solid transparent;border-radius:12px;padding:5px 3px;font-size:14px;line-height:1.25;color:var(--soft);min-height:124px}
 .p b{color:var(--ink)}.p.on{border-color:var(--gold);background:#0002}.p.won,.me.won{border-color:var(--gold);background:#ffd76a2e}
 .p.out .fan{opacity:.28}
-.p.out.over .fan{opacity:.72}.had{display:block;color:var(--ink)}.p.out{color:#d59aa5}
+.had{display:block;color:var(--ink)}.p.out{color:#d59aa5}
 .fan{display:flex;justify-content:center;--cw:clamp(36px,10vw,50px);min-height:calc(var(--cw)*1.4)}
 .fan .c+.c{margin-left:calc(var(--cw)*-.35)}
 .c{width:var(--cw);aspect-ratio:5/7;background:var(--card);border-radius:calc(var(--cw)*.08);box-shadow:-1px 2px 0 #0003;position:relative;color:#1c1620;flex:none}
@@ -222,7 +222,7 @@ const net=()=>{const n=G.st.bank-G.st.buy;return n?`<span class="${n>0?'up':'dow
 const AREA={1:'c',2:'bd',3:'bcd',4:'abde',5:'abcde'};
 function draw(){
   const P=T.P,me=P[0],play=T.phase==='play',mine=play&&T.ready,btn=i=>T.phase!=='idle'&&i===T.btn?'<span class="d" title="Dealer">D</span>':'',owe=T.cur-me.bet;
-  const seat=(p,i)=>{const over=T.phase==='done',open=over||T.show&&!p.fold,had=over&&T.board.length?short(rate(p.hole.concat(T.board))):'',b=p.bet&&play;return`<div class="p ${p.fold?'out':''} ${over?'over':''} ${play&&T.turn===i?'on':''} ${p.won?'won':''}" style="grid-area:${AREA[P.length-1][i-1]}"><div class="fan">${p.hole.map((c,x)=>open?card(c,`o${i}-${x}`,p.ord[x]):down(`h${i}-${x}`,p.ord[x])).join('')}</div><div><b>${p.n}</b>${btn(i)}<br>${cash(p.stack)}</div><span class="say">${T.phase==='done'&&p.won?'Wins '+cash(p.got):p.say}</span>${b?`<span class="bet">${CHIP}${cash(p.bet)}</span>`:''}${had?`<span class="had">${had}</span>`:''}</div>`};
+  const seat=(p,i)=>{const over=T.phase==='done',open=T.show&&!p.fold,had=over&&open?short(rate(p.hole.concat(T.board))):'',b=p.bet&&play;return`<div class="p ${p.fold?'out':''} ${play&&T.turn===i?'on':''} ${p.won?'won':''}" style="grid-area:${AREA[P.length-1][i-1]}"><div class="fan">${p.hole.map((c,x)=>open?card(c,`o${i}-${x}`,p.ord[x]):down(`h${i}-${x}`,p.ord[x])).join('')}</div><div><b>${p.n}</b>${btn(i)}<br>${cash(p.stack)}</div><span class="say">${T.phase==='done'&&p.won?'Wins '+cash(p.got):p.say}</span>${b?`<span class="bet">${CHIP}${cash(p.bet)}</span>`:''}${had?`<span class="had">${had}</span>`:''}</div>`};
   const hand=me.hole.length&&!me.fold&&T.board.length?name(rate(me.hole.concat(T.board))):'';
   let act='';
   if(mine){const max=maxTo(me),min=minTo(me),can=canRaise(me);
