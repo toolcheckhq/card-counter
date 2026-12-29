@@ -62,7 +62,7 @@ button,select,input{font:600 16px/1.2 Figtree,system-ui,sans-serif;color:var(--i
 button{cursor:pointer}button:hover{background:#ffffff1c}
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-nav button{border-color:transparent}
+nav button{border-color:transparent}nav a{font-weight:600;color:var(--ink);text-decoration:none;min-height:44px;display:grid;place-items:center;padding:8px 14px;border-radius:8px}nav a:hover{background:#ffffff1c}
 nav button[aria-selected=true],.chips button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
 .go{background:var(--gold);border-color:var(--gold);color:#3b0716}.go:hover{background:#ffe59a}
 select{width:100%;background:var(--deep)}
@@ -107,7 +107,7 @@ label{font-size:14px;color:var(--soft);display:grid;gap:4px}
 #miss{list-style:none;margin:0;padding:0}#miss li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:10px 0;border-top:1px solid var(--line)}#miss span{color:var(--soft);font-size:15px;grid-row:2}#miss em{font-style:normal;font-weight:700;color:var(--gold);grid-row:span 2;align-self:center}
 .st b{display:block;font:700 34px/1.1 var(--slab)}.st div{font-size:14px;color:var(--soft)}.st b{color:var(--ink)}
 footer{color:var(--soft);font-size:14px;padding-block:24px 36px}
-@media(max-width:480px){#stage.t .w{gap:5px;padding-block:8px 12px}#stage.t .arc{width:72%}.main .hs{min-height:92px}nav button{font-size:15px;white-space:nowrap}.bar{font-size:14px}.vals{gap:2px}.vals div{font-size:16px}#stage .w{min-height:460px}.w{padding-inline:12px}nav{width:100%}nav button{flex:1;padding-inline:4px}}
+@media(max-width:480px){#stage.t .w{gap:5px;padding-block:8px 12px}#stage.t .arc{width:72%}.main .hs{min-height:92px}#nav{gap:0}#nav button,#nav a{flex:1 1 auto;font-size:14px;white-space:nowrap;padding-inline:5px}.bar{font-size:14px}.vals{gap:2px}.vals div{font-size:16px}#stage .w{min-height:460px}.w{padding-inline:12px}nav{width:100%}nav button{flex:1;padding-inline:4px}}
 #stage{overflow:hidden}
 #stage.t{background:radial-gradient(ellipse 75% 70% at 50% 28%,#9c1b42,#6b0e2a);border-block:12px solid #5b2d18;box-shadow:inset 0 5px 0 #8a4a2a,inset 0 -5px 0 #8a4a2a}
 .late{animation:late var(--wait,0ms) both}@keyframes late{from,to{visibility:hidden}}
@@ -145,7 +145,7 @@ html{background:var(--deep)}button,select{touch-action:manipulation}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 </style></head><body>
 <header><div class="w"><h1>Card counting trainer</h1>
-<nav role="tablist" id="nav"><button role="tab" data-m="count">Running count</button><button role="tab" data-m="tc">True count</button><button role="tab" data-m="table">Table</button></nav></div></header>
+<nav role="tablist" id="nav"><button role="tab" data-m="count">Running count</button><button role="tab" data-m="tc">True count</button><button role="tab" data-m="table">Table</button><a href="holdem.html">Hold’em</a></nav></div></header>
 <main><div id="stage"><div class="w" id="S"></div></div>
 <div class="w"><section><h2 id="vh"></h2><div class="vals" id="vals"></div></section>
 <section><h2>Practice settings</h2><div id="set"></div></section>
