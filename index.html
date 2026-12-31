@@ -288,7 +288,7 @@ function play(a){const b=G.b;if(b.phase!=='play')return;const h=b.hands[b.act],o
   if(a==='H')take(h);
   if(a==='S')h.done=1;
   if(a==='D'){b.bank-=h.bet;h.bet*=2;take(h);h.done=1}
-  if(a==='P'){const[x,y]=h.c,ace=val(x)===1;b.bank-=h.bet;const mk=q=>{const id=b.hid++;seen.add(id+'-0');const x={id,c:[q],o:[0],bet:h.bet,sp:1,done:ace?1:0};take(x);return x};b.hands.splice(b.act,1,mk(x),mk(y))}
+  if(a==='P'){const[x,y]=h.c,ace=val(x)===1;if(ace)b.coach[1]+=' Split aces get one card each.';b.bank-=h.bet;const mk=q=>{const id=b.hid++;seen.add(id+'-0');const x={id,c:[q],o:[0],bet:h.bet,sp:1,done:ace?1:0};take(x);return x};b.hands.splice(b.act,1,mk(x),mk(y))}
   while(b.act<b.hands.length&&(b.hands[b.act].done||total(b.hands[b.act].c).t>=21))b.act++;
   if(b.act>=b.hands.length)finish();draw()}
 function finish(){const b=G.b,d=b.dealer,dBJ=total(d).t===21;if(!dBJ)botsPlay(b.bots.slice(before()));b.open=true;b.rc+=V(d[1]);
