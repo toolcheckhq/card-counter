@@ -93,10 +93,14 @@ select{width:100%;background:var(--deep)}
 .three button:active,.go:active{transform:translateY(3px);box-shadow:0 2px 0 #0005}
 .fold{background:#3d0616}.call{background:var(--ink);color:var(--deep)}.call:hover{background:#fff}.raise,.go{background:var(--gold);color:#3b0716}.raise:hover,.go:hover{background:#ffe59a}
 .go{width:100%}
-.size{display:grid;gap:4px;margin-bottom:6px}.size div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.size button{padding-inline:2px;font-size:15px}
-input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--gold)}
-#S.sizing .msg{display:none}#S.done .me .fan{--cw:clamp(50px,14vw,84px)}#S.sizing .me .fan{--cw:46px}#S.sizing .two button{min-height:54px}.two{display:grid;grid-template-columns:1fr 2fr;gap:8px}.two button{min-height:72px}
+.size{display:grid;gap:4px;margin-bottom:6px}.size div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.size button{padding-inline:2px;font-size:15px}.size .step{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.step button{background:#3d0616;font-weight:700}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--gold)}
+#S.sizing .msg{display:none}#S.done .me .fan{--cw:clamp(50px,14vw,84px)}#S.sizing .me .fan{--cw:40px}@media(max-height:880px){#S.sizing .board{--cw:42px}}#S.sizing .two button{min-height:54px}.two{display:grid;grid-template-columns:1fr 2fr;gap:8px}.two button{min-height:72px}
 section{padding-block:24px 0}
+#ranks{margin-top:20px;border:1px solid var(--line);border-radius:10px}#ranks summary{cursor:pointer;min-height:48px;padding:12px 14px;font-weight:600}
+#ranks ol{margin:0;padding:0 14px 0 38px}#ranks li{padding:9px 0;border-top:1px solid var(--line)}#ranks li::marker{font-weight:700;color:var(--gold)}
+#ranks li b{display:block}#ranks li span,#ranks p{font-size:14px;color:var(--soft)}#ranks p{margin:0;padding:10px 14px 14px;border-top:1px solid var(--line)}
+.eg{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.eg i{background:var(--card);color:#1c1620;border-radius:4px;padding:2px 6px;font:700 15px/1.3 Figtree,sans-serif}.eg .r{color:#c8102e}
 #set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{font-size:14px;color:var(--soft);display:grid;gap:4px}
 h3{font:600 16px/1.3 Figtree,sans-serif;margin:4px 0 10px}#since{font-size:14px;color:var(--soft);margin:0 0 12px}#since:empty{display:none}#rec,#style{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px 12px;margin-bottom:16px}
 #rec div,#style div{font-size:14px;color:var(--soft)}#style b{font-size:22px!important}#rec b,#style b{display:block;font:700 26px/1.15 var(--slab);color:var(--ink)}#rec b .up,#rec b .down{font:inherit}
@@ -105,7 +109,21 @@ footer{color:var(--soft);font-size:14px;padding-block:24px 36px}footer p{margin:
 </style></head><body>
 <header><div class="w"><h1>Texas Hold’em</h1><a href="./">Blackjack trainer</a></div></header>
 <main><div id="stage"><div class="w" id="S"></div></div>
-<div class="w"><section><h2>Your record</h2><div id="rec"></div><h3>How you play</h3><p id="since"></p><div id="style"></div></section>
+<div class="w"><details id="ranks"><summary>Hand rankings, best to worst</summary>
+<ol>
+<li><div><b>Royal flush</b><span>10 to ace, all the same suit</span></div><div class="eg" aria-hidden="true"><i>10♠︎</i><i>J♠︎</i><i>Q♠︎</i><i>K♠︎</i><i>A♠︎</i></div></li>
+<li><div><b>Straight flush</b><span>Five in a row, all the same suit</span></div><div class="eg" aria-hidden="true"><i class="r">5♥︎</i><i class="r">6♥︎</i><i class="r">7♥︎</i><i class="r">8♥︎</i><i class="r">9♥︎</i></div></li>
+<li><div><b>Four of a kind</b><span>Four cards of the same rank</span></div><div class="eg" aria-hidden="true"><i>Q♠︎</i><i class="r">Q♥︎</i><i class="r">Q♦︎</i><i>Q♣︎</i></div></li>
+<li><div><b>Full house</b><span>Three of a kind plus a pair</span></div><div class="eg" aria-hidden="true"><i>K♠︎</i><i class="r">K♥︎</i><i class="r">K♦︎</i><i>7♣︎</i><i>7♠︎</i></div></li>
+<li><div><b>Flush</b><span>Five of the same suit, in any order</span></div><div class="eg" aria-hidden="true"><i class="r">2♦︎</i><i class="r">6♦︎</i><i class="r">9♦︎</i><i class="r">J♦︎</i><i class="r">A♦︎</i></div></li>
+<li><div><b>Straight</b><span>Five in a row, any suits</span></div><div class="eg" aria-hidden="true"><i>4♠︎</i><i class="r">5♥︎</i><i>6♣︎</i><i class="r">7♦︎</i><i>8♠︎</i></div></li>
+<li><div><b>Three of a kind</b><span>Three cards of the same rank</span></div><div class="eg" aria-hidden="true"><i>8♠︎</i><i class="r">8♥︎</i><i class="r">8♦︎</i></div></li>
+<li><div><b>Two pair</b><span>Two different pairs</span></div><div class="eg" aria-hidden="true"><i>A♠︎</i><i class="r">A♥︎</i><i class="r">9♦︎</i><i>9♣︎</i></div></li>
+<li><div><b>Pair</b><span>Two cards of the same rank</span></div><div class="eg" aria-hidden="true"><i class="r">10♥︎</i><i>10♣︎</i></div></li>
+<li><div><b>High card</b><span>None of the above, so your highest card counts</span></div><div class="eg" aria-hidden="true"><i>A♣︎</i></div></li>
+</ol>
+<p>Only your best five cards count. If two players have the same type of hand, the higher cards win. An ace can also be low in a straight: A 2 3 4 5.</p></details>
+<section><h2>Your record</h2><div id="rec"></div><h3>How you play</h3><p id="since"></p><div id="style"></div></section>
 <section><h2>Game settings</h2><div id="set"></div></section>
 <p style="margin:20px 0 0"><button id="reset">Clear poker stats</button></p>
 <footer><p>Every hand you’re dealt counts, even if you fold right away. A hand counts as one you chose to play if you called or raised before the flop. No-limit Texas Hold’em with $1 and $2 blinds and play chips only. The other players are run by the computer and decide using only their own two cards and the board. Anyone who runs out buys back in for $100. Your poker chips and stats are kept on this device, separate from blackjack.</p></footer></div></main>
@@ -250,7 +268,7 @@ function draw(){
   const hand=me.hole.length&&!me.fold&&T.board.length?name(rate(me.hole.concat(T.board))):'';
   let act='';
   if(mine){const max=maxTo(me),min=minTo(me),can=canRaise(me);
-    if(sizing){sizing=Math.max(min,Math.min(max,sizing));act=`<div class="size"><div>${[['Min',min],['Half pot',T.cur+Math.round((pot()+owe)/2)],['Pot',T.cur+pot()+owe],['All in',max]].map(([n,v])=>`<button data-to="${Math.max(min,Math.min(max,v))}">${n}</button>`).join('')}</div><input type="range" id="amt" min="${min}" max="${max}" value="${sizing}" aria-label="Amount"></div><div class="two"><button data-a="back">Back</button><button class="go" data-a="send" id="send">${label(sizing)}</button></div>`}
+    if(sizing){sizing=Math.max(min,Math.min(max,sizing));act=`<div class="size"><div>${[['Min',min],['Half pot',T.cur+Math.round((pot()+owe)/2)],['Pot',T.cur+pot()+owe],['All in',max]].map(([n,v])=>`<button data-to="${Math.max(min,Math.min(max,v))}">${n}</button>`).join('')}</div><div class="step">${[-5,-1,1,5,15].map(n=>`<button data-add="${n}" aria-label="${n<0?'Lower':'Raise'} the amount by $${Math.abs(n)}" ${n<0&&sizing<=min||n>0&&sizing>=max?'disabled':''}>${n<0?'\u2212':'+'}$${Math.abs(n)}</button>`).join('')}</div><input type="range" id="amt" min="${min}" max="${max}" value="${sizing}" aria-label="Amount"></div><div class="two"><button data-a="back">Back</button><button class="go" data-a="send" id="send">${label(sizing)}</button></div>`}
     else act=`<div class="three"><button class="fold" data-a="fold" ${owe?'':'disabled'}>Fold</button><button class="call" data-a="call">${owe?(owe>=me.stack?'All in ':'Call ')+cash(Math.min(owe,me.stack)):'Check'}</button><button class="raise" data-a="size" ${can?'':'disabled'}>${T.cur?'Raise':'Bet'}</button></div>`}
   else if(!play)act=me.stack<1?`<button class="go" data-a="buy">Buy in for ${cash(BUY)}</button>`:`<button class="go" data-a="deal">${T.phase==='idle'?'Deal':'Next hand'}</button>`;
   $('S').classList.toggle('sizing',!!(mine&&sizing));$('S').classList.toggle('done',T.phase==='done');$('S').innerHTML=`<div class="bar"><span>Your chips <b style="color:var(--ink)">${cash(me.stack)}</b> <span class="net">${net()}</span></span><span>Blinds $1 and $2</span></div>
@@ -275,8 +293,8 @@ function turn(el,at){const v=document.createElement('div');v.className='cover';e
 function move(kind,to){if(T.phase!=='play'||!T.ready)return;T.ready=false;if(!T.street&&(kind==='raise'||kind==='call'&&T.cur>T.P[0].bet)){T.vp=true;if(kind==='raise')T.pf=true}act(T.P[0],kind,to);sizing=0;draw();later(200*K(),step)}
 const DO={deal,fold(){if(T.ready&&T.cur>T.P[0].bet)move('fold')},call(){move('call')},size(){if(T.ready&&canRaise(T.P[0])){sizing=minTo(T.P[0]);draw()}},back(){sizing=0;draw()},send(){move('raise',sizing)},
   buy(){G.st.buy+=BUY;G.st.bank+=BUY;T.P[0].stack=G.st.bank;save();side();deal()}};
-$('S').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d||performance.now()<busy)return;if(d.a)DO[d.a]();else if(d.to){sizing=+d.to;draw()}});
-$('S').addEventListener('input',e=>{if(e.target.id==='amt'){sizing=+e.target.value;$('send').textContent=label(sizing)}});
+$('S').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d||performance.now()<busy)return;if(d.a)DO[d.a]();else if(d.to){sizing=+d.to;draw()}else if(d.add){sizing+=+d.add;draw();$('S').querySelector(`[data-add="${d.add}"]`)?.focus({preventScroll:true})}});
+$('S').addEventListener('input',e=>{if(e.target.id==='amt'){sizing=+e.target.value;$('send').textContent=label(sizing);const m=T.P[0];$('S').querySelectorAll('[data-add]').forEach(b=>b.disabled=+b.dataset.add<0?sizing<=minTo(m):sizing>=maxTo(m))}});
 function side(){const s=G.st,tile=L=>L.map(([a,v])=>`<div><b>${v}</b>${a}</div>`).join(''),of=(a,b)=>b?`${a} of ${b} (${Math.round(a/b*100)}%)`:'\u2013',av=(a,b)=>b?cash(Math.round(a/b)):'\u2013';$('rec').innerHTML=[['Net result',net()],['Hands dealt',s.hands],['Hands won',s.hands?`${s.won} (${Math.round(s.won/s.hands*100)}%)`:0],['Biggest pot won',cash(s.big)],['Best hand shown',s.best?`<span style="font-size:20px">${name(s.best).replace(/^./,c=>c.toUpperCase())}</span>`:'None yet']].map(([a,v])=>`<div><b>${v}</b>${a}</div>`).join('');
   $('since').textContent=s.t?(s.hands>s.t?`These started counting after your first ${s.hands-s.t} hands.`:''):'Play a few hands and these will fill in.';
   $('style').innerHTML=tile([['Hands you chose to play',of(s.vp,s.t)],['Raised before the flop',of(s.pf,s.t)],['Won when you played',of(s.vw,s.vp)],['Showdowns won',of(s.sw,s.sd)],['Average win when you played',av(s.ws,s.wn)],['Average loss when you played',av(s.ls,s.ln)],['Biggest loss in one hand',s.t?cash(s.worst):'\u2013']])}
