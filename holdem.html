@@ -126,7 +126,7 @@ footer{color:var(--soft);font-size:14px;padding-block:24px 36px}footer p{margin:
 <section><h2>Your record</h2><div id="rec"></div><h3>How you play</h3><p id="since"></p><div id="style"></div></section>
 <section><h2>Game settings</h2><div id="set"></div></section>
 <p style="margin:20px 0 0"><button id="reset">Clear poker stats</button></p>
-<footer><p>Every hand you’re dealt counts, even if you fold right away. A hand counts as one you chose to play if you called or raised before the flop. No-limit Texas Hold’em with $1 and $2 blinds and play chips only. The other players are run by the computer and decide using only their own two cards and the board. Anyone who runs out buys back in for $100. Your poker chips and stats are kept on this device, separate from blackjack.</p></footer></div></main>
+<footer><p>Every hand you’re dealt counts, even if you fold right away. A hand counts as one you chose to play if you called or raised before the flop. No-limit Texas Hold’em with $1 and $2 blinds and play chips only. The other players are run by the computer and never see your cards. Casual players go by their own cards and the board. Tough players also watch how everyone bets. A change of difficulty starts with the next hand. Anyone who runs out buys back in for $100. Your poker chips and stats are kept on this device, separate from blackjack.</p></footer></div></main>
 <script>
 {
 /*ENGINE*/
@@ -178,8 +178,8 @@ const put=(p,n)=>{n=Math.min(n,p.stack);p.stack-=n;p.bet+=n;p.tot+=n};
 const canRaise=p=>!p.acted&&p.stack>T.cur-p.bet&&T.P.some(q=>q!==p&&able(q));
 const minTo=p=>Math.min(T.cur+T.inc,p.bet+p.stack),maxTo=p=>p.bet+p.stack;
 function begin(){
-  for(const p of T.P){if(!p.me&&p.stack<1)p.stack=BUY;Object.assign(p,{hole:[],ord:[],bet:0,tot:0,fold:false,acted:false,say:'',got:0,won:false})}
-  const n=T.P.length;Object.assign(T,{deck:mix(Array.from({length:52},(_,i)=>i)),board:[],street:0,cur:BB,inc:BB,raises:0,show:false,msg:'',win:0,phase:'play',k:0,start:T.P[0].stack});
+  for(const p of T.P){if(!p.me&&p.stack<1)p.stack=BUY;Object.assign(p,{hole:[],ord:[],bet:0,tot:0,fold:false,acted:false,say:'',got:0,won:false,h:(p.h||0)+1,v:p.v0||0,rr:p.rr||0,vNow:false,rNow:false,top:1,hit:0,stuck:0})}
+  const n=T.P.length;Object.assign(T,{deck:mix(Array.from({length:52},(_,i)=>i)),board:[],street:0,cur:BB,inc:BB,raises:0,lead:null,show:false,msg:'',win:0,phase:'play',k:0,start:T.P[0].stack});
   T.btn=nx(T.btn);const s=n===2?T.btn:nx(T.btn),b=nx(s);
   put(T.P[s],SB);T.P[s].say='Small blind';put(T.P[b],BB);T.P[b].say='Big blind';
   for(let r=0;r<2;r++)for(let i=0;i<n;i++){const p=T.P[(s+i)%n];p.hole.push(T.deck.pop());p.ord.push(T.k++)}
@@ -190,6 +190,10 @@ function pending(){const a=T.P.filter(able);
   for(let i=0;i<T.P.length;i++){const j=(T.turn+i)%T.P.length,p=T.P[j];if(able(p)&&(!p.acted||p.bet<T.cur))return j}return-1}
 function act(p,kind,to){
   const owe=T.cur-p.bet;
+  if(!T.street&&kind!=='fold'&&(kind==='raise'||owe>0)){if(!p.vNow){p.vNow=true;p.v0=(p.v0||0)+1}
+    if(kind==='raise'){if(!p.rNow){p.rNow=true;p.rr=(p.rr||0)+1}T.lead=p;p.top=Math.min(p.top,T.raises?.09:Math.max(.08,habit(p).raise))}
+    else p.top=Math.min(p.top,T.raises?Math.max(.2,habit(p).play*.7):habit(p).play)}
+  if(T.street){if(kind==='raise')p.hit++;else if(kind==='call'&&owe>0)p.stuck++}
   if(kind==='fold'){p.fold=true;p.say='Fold'}
   else if(kind==='raise'){const was=T.cur;put(p,Math.max(minTo(p),Math.min(maxTo(p),Math.round(to)))-p.bet);
     if(p.bet>was){const up=p.bet-was;if(up>=T.inc){T.inc=up;T.P.forEach(q=>q.acted=false)}T.cur=p.bet;T.raises++} // a short all-in does not reopen raising
@@ -209,7 +213,58 @@ function settle(){
     const w=[];for(let i=1;i<=T.P.length;i++){const p=T.P[(T.btn+i)%T.P.length];if(e.includes(p)&&p.v===top)w.push(p)}
     w.forEach((p,i)=>{const g=Math.floor(amt/w.length)+(i<amt%w.length?1:0);p.got+=g;p.stack+=g;p.won=true});done=lv}
   T.phase='done';T.turn=-1;T.total=total;return total}
-function think(p){
+// How often a player has been getting involved and raising so far, starting from an average guess
+const habit=p=>({play:Math.min(.95,((p.v0||0)+4.5)/((p.h||0)+13)),raise:Math.min(.6,((p.rr||0)+2)/((p.h||0)+12))});
+// Starting hands from best (0) to worst (1), by the Chen formula
+const chen=(a,b)=>{let x=rk(a),y=rk(b);if(x<y)[x,y]=[y,x];const pt=r=>r===13?10:r===12?8:r===11?7:r===10?6:(r+1)/2;
+  if(x===y)return Math.max(5,pt(x)*2);const gap=x-y-1;return pt(x)+(su(a)===su(b)?2:0)-(gap>3?5:gap===3?4:gap)+(gap<2&&x<11?1:0)+x/100+y/1000};
+const ORDER=(()=>{const l=[];for(let a=0;a<52;a++)for(let b=a+1;b<52;b++)l.push([chen(a,b),a*52+b]);l.sort((p,q)=>q[0]-p[0]);const o={};l.forEach((e,i)=>o[e[1]]=i/l.length);return o})();
+const place=(a,b)=>ORDER[a<b?a*52+b:b*52+a];
+const draws=(h,b)=>{if(b.length>4||!b.length)return false;const c=h.concat(b);if([0,1,2,3].some(q=>c.filter(x=>su(x)===q).length===4&&h.some(x=>su(x)===q)))return true;
+  const n=Array(14).fill(0);c.forEach(x=>n[rk(x)]=1);for(let i=1;i<=10;i++)if(n[i]&&n[i+1]&&n[i+2]&&n[i+3])return true;return false};
+// Chance of winning against the hands these players are likely to hold, judged only from their bets
+function read(p,foes,N){const B=T.board,rest=[];for(let c=0;c<52;c++)if(!p.hole.includes(c)&&!B.includes(c))rest.push(c);
+  const pick=()=>rest[Math.floor(Math.random()*rest.length)];let yard=[];
+  if(B.length){for(let i=0;i<60;i++){const a=pick(),b=pick();if(a!==b)yard.push(rate(B.concat(a,b)))}yard.sort((a,b)=>a-b)}
+  const beats=v=>{let i=0;while(i<yard.length&&yard[i]<v)i++;return i/yard.length};let w=0;
+  for(let t=0;t<N;t++){const used=new Set(),hands=[];
+    for(const q of foes){let a,b;for(let k=0;k<14;k++){do a=pick();while(used.has(a));do b=pick();while(b===a||used.has(b));
+        if(place(a,b)>q.top&&Math.random()>.06)continue;
+        if(B.length&&(q.hit||q.stuck)){const v=beats(rate(B.concat(a,b))),need=q.hit?Math.min(.88,.6+.1*q.hit):Math.min(.6,.38+.08*q.stuck);
+          if(v<need&&!(draws([a,b],B)&&Math.random()<.7)&&Math.random()>(q.hit?.12:.08))continue}
+        break}used.add(a);used.add(b);hands.push([a,b])}
+    const b=B.slice();while(b.length<5){const c=pick();if(!used.has(c)&&!b.includes(c))b.push(c)}
+    const me=rate(b.concat(p.hole));let tie=1,ok=1;for(const h of hands){const o=rate(b.concat(h));if(o>me){ok=0;break}if(o===me)tie++}if(ok)w+=1/tie}
+  return w/N}
+function tough(p){
+  const foes=live().filter(q=>q!==p),n=foes.length,[,shy,push,bluff]=p.cast,call=Math.min(T.cur-p.bet,p.stack),P=pot(),need=call/(P+call),x=Math.random(),can=canRaise(p),all=T.P.length;
+  const go=to=>to>p.bet+p.stack*.6?maxTo(p):to,loose=foes.reduce((a,q)=>a+habit(q).play,0)/n;
+  if(!T.street){
+    const h=place(p.hole[0],p.hole[1]),seat=(T.btn-T.P.indexOf(p)+all)%all,late=seat===0?.42:seat===1?.3:seat>=all-2?.34:.24,open=(all===2?.72:all===3?late+.12:late)-shy*.6;
+    const inn=foes.filter(q=>q.vNow).length,heavy=call>p.stack*.3;
+    if(!T.raises){
+      if(can&&h<open*(inn?.72:1))return['raise',go(BB*3+inn*BB*1.5+(loose>.5?BB:0))];
+      if(call<=0)return['check'];
+      return h<(inn?.5:0)+(call<BB?.18:0)-shy?['call']:['fold']}
+    if(heavy||T.raises>1){const e=read(p,foes,150);
+      if(can&&(h<.022||e>.62&&T.raises<4&&h<.07))return['raise',maxTo(p)];
+      return e>need+.03+shy*.5&&(h<.3||need<.25)?['call']:['fold']}
+    const by=T.lead?habit(T.lead).raise:.2;
+    if(can&&(h<Math.max(.045,by*.3)||h<.12&&x<bluff*2))return['raise',go(T.cur*3+(P-T.cur)*.3)];
+    const price=call/Math.max(1,p.stack),fit=(all===2?.6:need<.3?.4:.24)-price*.7-shy;
+    return h<fit?['call']:['fold']}
+  const e=read(p,foes,190),pull=draws(p.hole,T.board),last=T.street===3,strong=n===1?.6:n===2?.5:.42,size=f=>go(T.cur+Math.max(T.inc,(P+call)*f));
+  if(call<=0){
+    if(can&&e>strong+shy*.4&&x<.88)return['raise',size(e>.8?.75+.3*Math.random()*(loose>.45?1:.4):.5+Math.random()*.25)];
+    if(can&&!last&&pull&&x<.3+push*.5)return['raise',size(.55+Math.random()*.15)];
+    const lead=T.lead===p,quiet=foes.every(q=>!q.hit);
+    if(can&&n===1&&quiet&&x<(T.street===1&&lead?.6:last?bluff*2:lead?.3:.12)*(loose>.6?.55:1))return['raise',size(.45+Math.random()*.25)];
+    return['check']}
+  if(can&&e>(n===1?.76:.68)+T.raises*.03&&x<.8)return['raise',size(.7+Math.random()*.3)];
+  if(can&&n===1&&!last&&pull&&T.raises<2&&x<bluff*1.6)return['raise',size(.7)];
+  return e+(pull&&!last?.05:0)>need+.02+shy*.4?['call']:['fold']}
+const think=p=>(p.mind===undefined?T.skill:p.mind)?tough(p):casual(p);
+function casual(p){
   const n=live().length-1,[,shy,push,bluff]=p.cast,call=Math.min(T.cur-p.bet,p.stack),pre=T.street===0,P=pot(),eq=odds(p.hole,T.board,n),even=1/(n+1),edge=(eq-even)/(1-even),x=Math.random();
   const can=canRaise(p),size=()=>{const base=P+call,to=T.cur+Math.max(T.inc,pre&&!T.raises?BB*(1+Math.random()*2)+(P-SB-BB)*.6:base*(.45+Math.random()*.4));return to>p.bet+p.stack*.65?maxTo(p):to};
   if(call<=0){if(can&&(edge>(pre?.16:.28)+shy&&x<.35+push||!pre&&x<bluff))return['raise',size()];return['check']}
@@ -224,13 +279,13 @@ const $=i=>document.getElementById(i),KEY='holdem-1';
 const PIP=['M12 1C8 7 2 10 2 15.500a4.800 4.800 0 0 0 8.500 3L9 23h6l-1.500-4.500a4.800 4.800 0 0 0 8.500-3C22 10 16 7 12 1z','M12 22C6 16 2 12.500 2 7.500A5.300 5.300 0 0 1 12 5a5.300 5.300 0 0 1 10 2.500C22 12.500 18 16 12 22z','M12 1l8.500 11L12 23 3.500 12z','M12 1a5 5 0 0 0-4.200 7.700A5 5 0 1 0 10.700 16.500L9 23h6l-1.700-6.500a5 5 0 1 0 2.900-7.800A5 5 0 0 0 12 1z'];
 const NAME=['spades','hearts','diamonds','clubs'],cash=n=>(n<0?'\u2212':'')+'$'+Math.abs(n).toLocaleString('en-US');
 const fresh=()=>({bank:BUY,buy:BUY,hands:0,won:0,big:0,best:0,t:0,vp:0,pf:0,vw:0,sd:0,sw:0,wn:0,ws:0,ln:0,ls:0,worst:0});
-let G={set:{opp:4,deal:1},st:fresh()},timer=0,seen=new Set(),sizing=0,busy=0;
+let G={set:{opp:4,skill:1,deal:1},st:fresh()},timer=0,seen=new Set(),sizing=0,busy=0;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)G={set:{...G.set,...s.set},st:{...fresh(),...s.st}}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch{}};
 const K=()=>+G.set.deal,later=(ms,fn)=>{clearTimeout(timer);timer=setTimeout(fn,ms)};
 function sit(){clearTimeout(timer);seen.clear();sizing=0;busy=0;T={ready:false,P:[{n:'You',me:true,stack:G.st.bank},...CAST.slice(0,G.set.opp).map(c=>({n:c[0],cast:c,stack:BUY}))],btn:Math.floor(Math.random()*(G.set.opp+1)),phase:'idle',board:[],msg:'Ready when you are.',street:0,cur:0};
   T.P.forEach(p=>Object.assign(p,{hole:[],ord:[],bet:0,tot:0,say:''}))}
-function deal(){if(T.phase==='play'||T.P[0].stack<1)return;seen.clear();begin();T.vp=T.pf=false;const t=draw();later(t+250*K(),step)}
+function deal(){if(T.phase==='play'||T.P[0].stack<1)return;seen.clear();T.skill=G.set.skill;begin();T.vp=T.pf=false;const t=draw();later(t+250*K(),step)}
 function step(){
   if(live().length===1)return end();
   const j=pending();
@@ -298,7 +353,7 @@ $('S').addEventListener('input',e=>{if(e.target.id==='amt'){sizing=+e.target.val
 function side(){const s=G.st,tile=L=>L.map(([a,v])=>`<div><b>${v}</b>${a}</div>`).join(''),of=(a,b)=>b?`${a} of ${b} (${Math.round(a/b*100)}%)`:'\u2013',av=(a,b)=>b?cash(Math.round(a/b)):'\u2013';$('rec').innerHTML=[['Net result',net()],['Hands dealt',s.hands],['Hands won',s.hands?`${s.won} (${Math.round(s.won/s.hands*100)}%)`:0],['Biggest pot won',cash(s.big)],['Best hand shown',s.best?`<span style="font-size:20px">${name(s.best).replace(/^./,c=>c.toUpperCase())}</span>`:'None yet']].map(([a,v])=>`<div><b>${v}</b>${a}</div>`).join('');
   $('since').textContent=s.t?(s.hands>s.t?`These started counting after your first ${s.hands-s.t} hands.`:''):'Play a few hands and these will fill in.';
   $('style').innerHTML=tile([['Hands you chose to play',of(s.vp,s.t)],['Raised before the flop',of(s.pf,s.t)],['Won when you played',of(s.vw,s.vp)],['Showdowns won',of(s.sw,s.sd)],['Average win when you played',av(s.ws,s.wn)],['Average loss when you played',av(s.ls,s.ln)],['Biggest loss in one hand',s.t?cash(s.worst):'\u2013']])}
-const OPT={opp:['Opponents',[1,2,3,4,5].map(n=>[n,n])],deal:['Game speed',[[1,'Casino pace'],[.5,'Quick'],[0,'No sliding']]]};
+const OPT={opp:['Opponents',[1,2,3,4,5].map(n=>[n,n])],skill:['Difficulty',[[0,'Casual'],[1,'Tough']]],deal:['Game speed',[[1,'Casino pace'],[.5,'Quick'],[0,'No sliding']]]};
 $('set').innerHTML=Object.entries(OPT).map(([k,[n,o]])=>`<label>${n}<select id="s-${k}">${o.map(([v,t])=>`<option value="${v}"${+G.set[k]===v?' selected':''}>${t}</option>`).join('')}</select></label>`).join('');
 // A new number of opponents waits for the hand to finish, so chips in the pot are never lost
 $('set').addEventListener('change',e=>{G.set[e.target.id.slice(2)]=+e.target.value;save();if(e.target.id==='s-opp'&&T.phase!=='play'){sit();draw()}});
