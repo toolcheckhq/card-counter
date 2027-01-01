@@ -221,11 +221,11 @@ const cut=()=>Math.floor(G.set.decks*52*.75);
 const V=c=>tag(c,G.set.sys);
 
 /* Running count */
-const newCount=()=>{G.c={shoe:shuffle(G.set.decks),pos:0,rc:irc(G.set.sys,G.set.decks),phase:'idle',from:0,at:0,show:[12,17,33],peek:false}};
+const newCount=()=>{G.c={shoe:shuffle(G.set.decks),pos:0,rc:irc(G.set.sys,G.set.decks),phase:'idle',from:0,at:0,show:[12,17,33],peek:!!G.c?.peek}};
 const plan=()=>{const c=G.c,e=G.set.every;c.from=c.pos;c.start=c.rc;c.at=e?Math.min(cut(),c.pos+Math.max(3,Math.round(e*(.7+Math.random()*.6)))):cut()};
 function tick(){
   clearTimeout(timer);const c=G.c;if(G.mode!=='count'||c.phase!=='run')return;
-  if(c.pos>=c.at){c.phase='ask';draw();return}
+  if(c.pos>=c.at){if(!c.peek){c.phase='ask';draw();return}if(c.pos>=cut()){c.phase='end';draw();return}plan()}
   c.show=c.shoe.slice(c.pos,Math.min(c.pos+G.set.group,c.at));c.pos+=c.show.length;c.show.forEach(x=>c.rc+=V(x));draw();
   if(G.set.speed)timer=setTimeout(tick,G.set.speed*1000)}
 function startCount(){const c=G.c;if(c.pos>=cut())newCount();plan();G.c.phase='run';tick()}
@@ -235,6 +235,7 @@ const verdict=(x,what)=>x.ok?`<p class="q good">Correct, ${f(x.real)}</p>`:`<p c
 function viewCount(){
   const c=G.c,k=c.phase,top=`<div class="bar"><span>${k==='idle'?`${G.set.decks} deck${G.set.decks>1?'s':''}, starts at ${f(irc(G.set.sys,G.set.decks))}`:`${c.pos} of ${cut()} cards dealt`}</span>${k==='run'||k==='pause'?`<button data-a="peek">${c.peek?'Hide count':'Show count'}</button>`:''}</div>`;
   if(k==='ask')return top+`<div><p class="q">What’s the running count?</p></div>${answerBox('Running count')}<span></span>`;
+  if(k==='end')return top+`<div><p class="q">End of the shoe</p><p style="margin:12px auto 0">The running count finished at ${f(c.rc)}.</p></div><button class="go" data-a="start">Shuffle and start a new shoe</button><span></span>`;
   if(k==='res')return top+verdict(c,'running count')+`<div><p style="margin:0 auto 10px">Count after each card since the last check</p>${recap()}</div><button class="go" data-a="start">${c.pos>=cut()?'Shuffle and start a new shoe':'Keep counting'}</button>`;
   const ex=k==='idle';
   return top+`<div class="cards big">${c.show.map(x=>`<div>${card(x)}${ex?`<div class="tag">${f(V(x))}</div>`:''}</div>`).join('')}</div>
@@ -255,7 +256,7 @@ function viewTC(){
   ${t.phase==='ask'?`<p class="q">What’s the true count?</p>${answerBox('True count')}`:verdict(t,'true count')+`<p>${D} \u2212 ${t.out} = ${t.left} decks left. ${f(t.rc)} \u00f7 ${t.left} = ${f(Math.round(t.rc/t.left*100)/100)}.</p><button class="go" data-a="newtc">Next one</button>`}`}
 
 /* Table */
-const newTable=()=>{seen.clear();busy=0;G.b={shoe:shuffle(G.set.decks),pos:0,rc:irc(G.set.sys,G.set.decks),phase:'bet',bots:mkBots(),dord:[],bet:Math.min(G.b?.bet||UNIT,Math.floor(G.rec.bank/5)*5),last:G.b?.last||0,edit:false,bank:G.rec.bank,hands:[],dealer:[],act:0,since:0,msg:'Tap chips to change your bet, then deal.',coach:'',peek:false}};
+const newTable=()=>{seen.clear();busy=0;G.b={shoe:shuffle(G.set.decks),pos:0,rc:irc(G.set.sys,G.set.decks),phase:'bet',bots:mkBots(),dord:[],bet:Math.min(G.b?.bet||UNIT,Math.floor(G.rec.bank/5)*5),last:G.b?.last||0,edit:false,bank:G.rec.bank,hands:[],dealer:[],act:0,since:0,msg:'Tap chips to change your bet, then deal.',coach:'',peek:!!G.b?.peek}};
 const NAMES=['Maya','Leo','Rosa','Sam'];
 const before=()=>Math.ceil(G.b.bots.length/2); // seats that act ahead of you
 const mkBots=()=>NAMES.slice(0,+G.set.bots).map((n,i)=>({n,id:'b'+i,c:[],o:[],bet:[5,10,15,20,50][Math.floor(Math.random()*5)]}));
@@ -301,7 +302,7 @@ function finish(){const b=G.b,d=b.dealer,dBJ=total(d).t===21;if(!dBJ)botsPlay(b.
   b.bank+=won;const g=won-staked,c=G.rec;c.bank=b.bank;c.big=Math.max(c.big,g);c.rounds++;if(dBJ)c.dbj++;c.hist.push(b.bank);if(c.hist.length>300)c.hist.shift();save();b.bet=Math.min(b.bet,Math.floor(b.bank/5)*5)||(b.bank>=5?5:0);
   b.msg=`${dBJ?'Dealer has blackjack. ':D>21?'Dealer busts. ':`Dealer has ${D}. `}${g>0?'':g?`You lose ${cash(-g)}.`:'You break even.'}`;b.g=g;
   for(const h of b.bots){const t=total(h.c).t,bj=isBJ(h);h.res=bj&&!dBJ?'blackjack':t>21?'bust':dBJ&&!bj?'lose':D>21||t>D?'win':t===D?'push':'lose'}
-  b.act=-1;b.phase='bet';if(++b.since>=3||b.pos>=cutT())b.phase='due'}
+  b.act=-1;b.phase='bet';b.since=b.peek?0:b.since+1;if(b.since>=3||b.pos>=cutT())b.phase='due'}
 const CH=[[100,'#26222b','#0f0d12'],[50,'#c9620e','#8c4206'],[20,'#1f8a4c','#125c31'],[10,'#2d5fc4','#1c3f88'],[5,'#d8402f','#99251a']];
 const pile=n=>{const cols=[];for(const[v,c,d]of CH){let k=Math.floor(n/v);n-=k*v;if(k)cols.push([Math.min(k,8),c,d])}
   return cols.map(([k,c,d])=>{let g='';const H=28+k*7;for(let i=0;i<k;i++){const y=H-18-i*7;g+=`<path d="M3 ${y}v7a23 9 0 0 0 46 0v-7z" fill="${d}"/><path d="M10 ${y+6}v7l6 2v-7zM36 ${y+8}v7l6-2v-7z" fill="#fff6ee"/><ellipse cx="26" cy="${y}" rx="23" ry="9" fill="${c}" stroke="#fff6ee55"/>`;if(i===k-1)g+=`<ellipse cx="26" cy="${y}" rx="14" ry="5" fill="none" stroke="#fff6ee" stroke-width="1.500"/>`}return`<svg viewBox="0 0 52 ${H}" aria-hidden="true">${g}</svg>`}).join('')};
@@ -315,7 +316,7 @@ function viewTable(){
   if(k==='res'){const n=advise(G.set.sys,G.set.decks,b.rc,trueC()),end=b.pos>=cutT();return top+verdict(b,'running count')+`<p>${end?'The cut card is out, so the shoe gets shuffled and the count starts over.':`${G.set.sys==='ko'?'':`With about ${left()} decks left, the true count is ${f(trueC())}. `}On a 1 to 8 spread with ${cash(UNIT)} units, bet ${cash(n*UNIT)}.`}</p><button class="go" data-a="tnext">${end?'Shuffle':'Next hand'}</button><span></span>`}
   const D=b.dealer,o=k==='play'?can():{},n=b.hands.length>1,paid=seen.has('settle')||still();
   const act={bet:b.bank<5?`<button class="go" data-a="buy">Buy in for ${cash(BUY)}</button>`:b.last&&b.bet===b.last&&!b.edit?`<div class="main"><button class="go hs re" data-a="deal">Rebet ${cash(b.bet)}</button><button class="ed" data-a="edit">Change bet</button></div>`:`<div class="row"><div class="spot" id="spot"><div class="pile">${pile(b.bet)}</div><b>${cash(b.bet)}</b></div><div class="row">${CH.slice().reverse().map(([v,c])=>`<button class="chip" data-chip="${v}" aria-label="Add $${v}" ${b.bet+v>Math.min(1000,b.bank)?'disabled':''}>${chip(v,c)}</button>`).join('')}</div><div class="row"><button data-a="clear">Clear bet</button><button class="go" data-a="deal" ${b.bet<5?'disabled':''}>Deal</button></div></div>`,
-    due:'<button class="go" data-a="ask">Check my count</button>',
+    due:b.peek?'<p style="margin:0 auto 10px">The cut card is out, so the count starts over.</p><button class="go" data-a="tnext">Shuffle</button>':'<button class="go" data-a="ask">Check my count</button>',
     ins:`<div class="row"><span>Insurance for ${cash(b.bet/2)}?</span><button data-a="insy" ${b.bank<b.bet/2?'disabled':''}>Take it</button><button data-a="insn">No thanks</button></div>`,
     play:`<div class="main"><button class="hs" data-p="S">Stand</button><button class="hs" data-p="H">Hit</button><div class="side"><button data-p="D" ${o.dbl?'':'disabled'}>Double</button><button data-p="P" ${o.split?'':'disabled'}>Split</button></div></div>`}[k];
   const stack=h=>!h.res?`<div class="pile">${pile(h.bet)}</div>`:h.pay?`<div class="pile">${pile(h.bet)}${h.pay>h.bet?`<span class="pile pay" style="margin:0">${pile(h.pay-h.bet)}</span>`:''}</div>`:`<div class="pile">${paid?'':`<span class="pile lost" style="margin:0">${pile(h.bet)}</span>`}</div>`;
