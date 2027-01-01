@@ -221,7 +221,7 @@ const cut=()=>Math.floor(G.set.decks*52*.75);
 const V=c=>tag(c,G.set.sys);
 
 /* Running count */
-const newCount=()=>{G.c={shoe:shuffle(G.set.decks),pos:0,rc:irc(G.set.sys,G.set.decks),phase:'idle',from:0,at:0,show:[12,17,33],peek:!!G.c?.peek}};
+const newCount=()=>{G.c={shoe:shuffle(G.set.decks),pos:0,rc:irc(G.set.sys,G.set.decks),phase:'idle',from:0,at:0,show:[12,17,33],peek:!!G.set.showC}};
 const plan=()=>{const c=G.c,e=G.set.every;c.from=c.pos;c.start=c.rc;c.at=e?Math.min(cut(),c.pos+Math.max(3,Math.round(e*(.7+Math.random()*.6)))):cut()};
 function tick(){
   clearTimeout(timer);const c=G.c;if(G.mode!=='count'||c.phase!=='run')return;
@@ -256,7 +256,7 @@ function viewTC(){
   ${t.phase==='ask'?`<p class="q">What’s the true count?</p>${answerBox('True count')}`:verdict(t,'true count')+`<p>${D} \u2212 ${t.out} = ${t.left} decks left. ${f(t.rc)} \u00f7 ${t.left} = ${f(Math.round(t.rc/t.left*100)/100)}.</p><button class="go" data-a="newtc">Next one</button>`}`}
 
 /* Table */
-const newTable=()=>{seen.clear();busy=0;G.b={shoe:shuffle(G.set.decks),pos:0,rc:irc(G.set.sys,G.set.decks),phase:'bet',bots:mkBots(),dord:[],bet:Math.min(G.b?.bet||UNIT,Math.floor(G.rec.bank/5)*5),last:G.b?.last||0,edit:false,bank:G.rec.bank,hands:[],dealer:[],act:0,since:0,msg:'Tap chips to change your bet, then deal.',coach:'',peek:!!G.b?.peek}};
+const newTable=()=>{seen.clear();busy=0;G.b={shoe:shuffle(G.set.decks),pos:0,rc:irc(G.set.sys,G.set.decks),phase:'bet',bots:mkBots(),dord:[],bet:Math.min(G.b?.bet||UNIT,Math.floor(G.rec.bank/5)*5),last:G.b?.last||0,edit:false,bank:G.rec.bank,hands:[],dealer:[],act:0,since:0,msg:'Tap chips to change your bet, then deal.',coach:'',peek:!!G.set.showT}};
 const NAMES=['Maya','Leo','Rosa','Sam'];
 const before=()=>Math.ceil(G.b.bots.length/2); // seats that act ahead of you
 const mkBots=()=>NAMES.slice(0,+G.set.bots).map((n,i)=>({n,id:'b'+i,c:[],o:[],bet:[5,10,15,20,50][Math.floor(Math.random()*5)]}));
@@ -324,7 +324,7 @@ function viewTable(){
   `<svg class="arc" viewBox="0 0 480 58" role="img" aria-label="Blackjack pays 3 to 2"><path id="ap" d="M50 12Q240 74 430 12"/><path d="M20 20Q240 92 460 20" stroke="#c2627a" stroke-width="2"/><text text-anchor="middle"><textPath href="#ap" startOffset="50%">Blackjack pays 3 to 2</textPath></text></svg>`+
   (b.bots.length?`<div class="bots">${b.bots.slice().reverse().map(h=>`<div class="bot">${h.c.length?fan(h.c,h.id,false,'',h.o):'<div class="none"></div>'}<b>${h.n}</b><span class="late">${h.c.length?`${total(h.c).t}${h.res?', '+h.res:total(h.c).t>21?', bust':''}`:'Bet '+cash(h.bet)}</span></div>`).join('')}</div>`:'')+
   (b.hands.length?`<div class="row">${b.hands.map((h,i)=>`<div class="seat ${n&&i===b.act?'on':''} ${paid&&h.pay>h.bet?'won':''}" ${h.pay>h.bet?'data-won':''}>${fan(h.c,h.id,false,n?'44px,13vw,56px':'58px,17vw,76px',h.o)}<div class="foot">${stack(h)}<p class="late">${total(h.c).soft&&total(h.c).t<21?'Soft ':''}${total(h.c).t}, ${h.res?h.res.toLowerCase():'bet '+cash(h.bet)}</p></div></div>`).join('')}</div>`:'')+
-  `<div class="msg late" aria-live="polite">${b.coach?`<p class="${b.coach[0]?'good':'bad'}">${b.coach[1]}</p>`:''}${done&&b.g>0?`<p class="q up" style="margin-inline:auto">You win ${cash(b.g)}!</p>`:''}<p style="margin-inline:auto">${b.msg}</p>${b.peek?`<p class="good" style="margin-inline:auto">Running count ${f(b.rc)}${G.set.sys==='ko'?'':', true count '+f(trueC())}</p>`:''}</div><div class="late act">${act}</div>`}
+  `<div class="msg late" aria-live="polite">${b.coach?`<p class="${b.coach[0]?'good':'bad'}">${b.coach[1]}</p>`:''}${done&&b.g>0?`<p class="q up" style="margin-inline:auto">You win ${cash(b.g)}!</p>`:''}<p style="margin-inline:auto">${b.msg}</p>${b.peek?`<p class="good" style="margin-inline:auto">Running count ${f(b.rc)}${G.set.sys==='ko'?'':', true count '+f(trueC())}${k==='bet'&&b.bank>=5?', bet '+cash(Math.min(advise(G.set.sys,G.set.decks,b.rc,trueC())*UNIT,Math.floor(b.bank/5)*5)):''}</p>`:''}</div><div class="late act">${act}</div>`}
 
 /* Motion: cards leave the shoe in dealing order, then totals, results and buttons appear. */
 function fly(el,from,delay,dur,flip){const q=el.getBoundingClientRect(),x=from.left+from.width/2-q.left-q.width/2,y=from.top+from.height*.8-q.top-q.height/2;
@@ -404,7 +404,7 @@ function check(){
   const ans=+s+0||0,x=G.mode==='count'?G.c:G.mode==='tc'?G.t:G.b;
   x.ans=ans;x.real=G.mode==='tc'?toInt(x.rc/x.left,G.set.round):x.rc;x.ok=ans===x.real;x.phase='res';if(G.mode==='table')x.since=0;score(G.mode==='table'?'tcount':G.mode,x.ok);draw();$('S').querySelector('.go')?.focus({preventScroll:true})}
 const bump=d=>{const e=$('answer'),n=parseInt(e.value.replace('\u2212','-'),10)||0;e.value=d==='sg'?-n||0:n+d};
-const ACT={start:startCount,next:tick,pause(){if(!pause()){G.c.phase='run';tick()}else draw()},peek(){const x=G.mode==='count'?G.c:G.b;x.peek=!x.peek;draw()},
+const ACT={start:startCount,next:tick,pause(){if(!pause()){G.c.phase='run';tick()}else draw()},peek(){const d=G.mode==='count',x=d?G.c:G.b;x.peek=!x.peek;G.set[d?'showC':'showT']=x.peek?1:0;save();draw()},
  hilo(){G.set.sys='hilo';freshAll();save();settings();side();draw()},newtc(){newTC();draw()},deal,ask(){G.b.phase='ask';draw()},insy(){insure(true)},insn(){insure(false)},
  edit(){G.b.edit=true;draw()},clear(){G.b.bet=0;G.b.edit=true;draw()},buy(){const c=G.rec;c.buy+=BUY;c.bank+=BUY;G.b.bank=c.bank;G.b.bet=UNIT;G.b.edit=true;save();draw()},
  tnext(){const b=G.b;if(b.pos>=cutT())newTable();else{b.phase='bet';b.bots=mkBots();b.hands=[];b.dealer=[];b.coach='';b.g=0;b.msg='Rebet, or change your bet for this count.'}draw()},dn(){bump(-1)},up(){bump(1)},sg(){bump('sg')}};
