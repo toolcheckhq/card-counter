@@ -65,7 +65,6 @@ select{width:100%;background:var(--deep)}
 #stage{overflow:hidden;background:radial-gradient(ellipse 80% 65% at 50% 38%,#9c1b42,#6b0e2a);border-block:12px solid #5b2d18;box-shadow:inset 0 5px 0 #8a4a2a,inset 0 -5px 0 #8a4a2a}
 #S{padding-block:12px 14px;display:flex;flex-direction:column;gap:8px;text-align:center}
 .bar{display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:15px;min-height:30px}
-.aid{margin-top:4px}.aid button{width:min(100%,520px);font-size:15px}.aid button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 .tip{min-height:31px;font-size:14px;color:var(--ink)}.tip b{color:var(--gold)}.tip i{display:block;height:6px;border-radius:3px;background:#2b0410;margin-top:3px;overflow:hidden}.tip u{display:block;height:100%;background:var(--gold)}
 .net{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;background:#2b0410;font-weight:700}.up{color:#6be492}.down{color:#ff7d72}
 .opp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"b c d" "a p e";gap:6px 4px;align-items:start}
@@ -337,8 +336,7 @@ function draw(){
   <div class="board">${[0,1,2,3,4].map(i=>i<T.board.length?card(T.board[i],'b'+i,100+i):'<div class="hole"></div>').join('')}</div>
   <div class="msg late" aria-live="polite"><div>${T.msg}${T.phase==='done'&&T.why?`<small>${T.why}</small>`:''}</div></div>
   <div class="me ${mine?'on':''} ${me.fold?'out':''} ${me.won?'won':''}"><div class="fan">${me.hole.map((c,x)=>card(c,'m'+x,me.ord[x])).join('')}</div><p class="late"><b>You</b>${btn(0)} ${me.fold?'folded':hand?'have '+hand:''}${me.bet&&play?` <span class="bet">${CHIP}${cash(me.bet)}</span>`:''}</p>${tip}</div>
-  <div class="act late">${act}</div>
-  <div class="aid"><button data-a="help" aria-pressed="${!!G.set.help}">Assist ${G.set.help?'on':'off'}</button></div>`;
+  <div class="act late">${act}</div>`;
   return motion()}
 const label=v=>v>=maxTo(T.P[0])?'All in '+cash(v):(T.cur?'Raise to ':'Bet ')+cash(v);
 /* New cards slide out from the middle of the table; face-up ones flip as they land. Returns how long that takes. */
@@ -353,17 +351,17 @@ function motion(){const all=[...$('S').querySelectorAll('[data-k]')],nw=all.filt
 function turn(el,at){const v=document.createElement('div');v.className='cover';el.append(v);v.animate([{opacity:1},{opacity:1}],{duration:at+120}).onfinish=()=>v.remove();
   el.animate([{scale:'1 1'},{scale:'0 1'},{scale:'1 1'}],{duration:240,delay:at})}
 function move(kind,to){if(T.phase!=='play'||!T.ready)return;T.ready=false;if(!T.street&&(kind==='raise'||kind==='call'&&T.cur>T.P[0].bet)){T.vp=true;if(kind==='raise')T.pf=true}act(T.P[0],kind,to);sizing=0;draw();later(200*K(),step)}
-const DO={deal,help(){G.set.help=G.set.help?0:1;save();draw()},fold(){if(T.ready&&T.cur>T.P[0].bet)move('fold')},call(){move('call')},size(){if(T.ready&&canRaise(T.P[0])){sizing=minTo(T.P[0]);draw()}},back(){sizing=0;draw()},send(){move('raise',sizing)},
+const DO={deal,fold(){if(T.ready&&T.cur>T.P[0].bet)move('fold')},call(){move('call')},size(){if(T.ready&&canRaise(T.P[0])){sizing=minTo(T.P[0]);draw()}},back(){sizing=0;draw()},send(){move('raise',sizing)},
   buy(){G.st.buy+=BUY;G.st.bank+=BUY;T.P[0].stack=G.st.bank;save();side();deal()}};
 $('S').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d||performance.now()<busy)return;if(d.a)DO[d.a]();else if(d.to){sizing=+d.to;draw()}else if(d.add){sizing+=+d.add;draw();$('S').querySelector(`[data-add="${d.add}"]`)?.focus({preventScroll:true})}});
 $('S').addEventListener('input',e=>{if(e.target.id==='amt'){sizing=+e.target.value;$('send').textContent=label(sizing);const m=T.P[0];$('S').querySelectorAll('[data-add]').forEach(b=>b.disabled=+b.dataset.add<0?sizing<=minTo(m):sizing>=maxTo(m))}});
 function side(){const s=G.st,tile=L=>L.map(([a,v])=>`<div><b>${v}</b>${a}</div>`).join(''),of=(a,b)=>b?`${a} of ${b} (${Math.round(a/b*100)}%)`:'\u2013',av=(a,b)=>b?cash(Math.round(a/b)):'\u2013';$('rec').innerHTML=[['Net result',net()],['Hands dealt',s.hands],['Hands won',s.hands?`${s.won} (${Math.round(s.won/s.hands*100)}%)`:0],['Biggest pot won',cash(s.big)],['Best hand shown',s.best?`<span style="font-size:20px">${name(s.best).replace(/^./,c=>c.toUpperCase())}</span>`:'None yet']].map(([a,v])=>`<div><b>${v}</b>${a}</div>`).join('');
   $('since').textContent=s.t?(s.hands>s.t?`These started counting after your first ${s.hands-s.t} hands.`:''):'Play a few hands and these will fill in.';
   $('style').innerHTML=tile([['Hands you chose to play',of(s.vp,s.t)],['Raised before the flop',of(s.pf,s.t)],['Won when you played',of(s.vw,s.vp)],['Showdowns won',of(s.sw,s.sd)],['Average win when you played',av(s.ws,s.wn)],['Average loss when you played',av(s.ls,s.ln)],['Biggest loss in one hand',s.t?cash(s.worst):'\u2013']])}
-const OPT={opp:['Opponents',[1,2,3,4,5].map(n=>[n,n])],skill:['Difficulty',[[0,'Casual'],[1,'Tough']]],deal:['Game speed',[[1,'Casino pace'],[.5,'Quick'],[0,'No sliding']]]};
+const OPT={opp:['Opponents',[1,2,3,4,5].map(n=>[n,n])],skill:['Difficulty',[[0,'Casual'],[1,'Tough']]],deal:['Game speed',[[1,'Casino pace'],[.5,'Quick'],[0,'No sliding']]],help:['Assist',[[0,'Off'],[1,'On']]]};
 $('set').innerHTML=Object.entries(OPT).map(([k,[n,o]])=>`<label>${n}<select id="s-${k}">${o.map(([v,t])=>`<option value="${v}"${+G.set[k]===v?' selected':''}>${t}</option>`).join('')}</select></label>`).join('');
 // A new number of opponents waits for the hand to finish, so chips in the pot are never lost
-$('set').addEventListener('change',e=>{G.set[e.target.id.slice(2)]=+e.target.value;save();if(e.target.id==='s-opp'&&T.phase!=='play'){sit();draw()}});
+$('set').addEventListener('change',e=>{G.set[e.target.id.slice(2)]=+e.target.value;save();if(e.target.id==='s-opp'&&T.phase!=='play'){sit();draw()}else if(e.target.id==='s-help')draw()});
 const deal0=DO.deal;DO.deal=()=>{if(T.P.length-1!==G.set.opp)sit();deal0()};
 let sure=0;$('reset').addEventListener('click',e=>{const t=e.target;if(!sure){t.textContent='Tap again to clear everything';sure=setTimeout(()=>{sure=0;t.textContent='Clear poker stats'},4000);return}
   clearTimeout(sure);sure=0;t.textContent='Clear poker stats';G.st=fresh();save();sit();side();draw()});
