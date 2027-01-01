@@ -65,6 +65,8 @@ select{width:100%;background:var(--deep)}
 #stage{overflow:hidden;background:radial-gradient(ellipse 80% 65% at 50% 38%,#9c1b42,#6b0e2a);border-block:12px solid #5b2d18;box-shadow:inset 0 5px 0 #8a4a2a,inset 0 -5px 0 #8a4a2a}
 #S{padding-block:12px 14px;display:flex;flex-direction:column;gap:8px;text-align:center}
 .bar{display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:15px;min-height:30px}
+.bar button{min-height:36px;padding:4px 12px;font-size:14px}.bar button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+.tip{min-height:31px;font-size:14px;color:var(--ink)}.tip b{color:var(--gold)}.tip i{display:block;height:6px;border-radius:3px;background:#2b0410;margin-top:3px;overflow:hidden}.tip u{display:block;height:100%;background:var(--gold)}
 .net{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;background:#2b0410;font-weight:700}.up{color:#6be492}.down{color:#ff7d72}
 .opp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"b c d" "a p e";gap:6px 4px;align-items:start}
 .p{border:2px solid transparent;border-radius:12px;padding:5px 3px;font-size:14px;line-height:1.25;color:var(--soft);min-height:124px}
@@ -126,7 +128,7 @@ footer{color:var(--soft);font-size:14px;padding-block:24px 36px}footer p{margin:
 <section><h2>Your record</h2><div id="rec"></div><h3>How you play</h3><p id="since"></p><div id="style"></div></section>
 <section><h2>Game settings</h2><div id="set"></div></section>
 <p style="margin:20px 0 0"><button id="reset">Clear poker stats</button></p>
-<footer><p>Every hand you’re dealt counts, even if you fold right away. A hand counts as one you chose to play if you called or raised before the flop. No-limit Texas Hold’em with $1 and $2 blinds and play chips only. The other players are run by the computer and never see your cards. Casual players go by their own cards and the board. Tough players also watch how everyone bets. A change of difficulty starts with the next hand. Anyone who runs out buys back in for $100. Your poker chips and stats are kept on this device, separate from blackjack.</p></footer></div></main>
+<footer><p>Every hand you’re dealt counts, even if you fold right away. A hand counts as one you chose to play if you called or raised before the flop. No-limit Texas Hold’em with $1 and $2 blinds and play chips only. The other players are run by the computer and never see your cards. Casual players go by their own cards and the board. Tough players also watch how everyone bets. A change of difficulty starts with the next hand. Assist shows how strong your hand is on your turn. It estimates your chance of winning if everyone still in stays to the end, judging their cards only from how they’ve bet. Anyone who runs out buys back in for $100. Your poker chips and stats are kept on this device, separate from blackjack.</p></footer></div></main>
 <script>
 {
 /*ENGINE*/
@@ -263,6 +265,8 @@ function tough(p){
   if(can&&e>(n===1?.76:.68)+T.raises*.03&&x<.8)return['raise',size(.7+Math.random()*.3)];
   if(can&&n===1&&!last&&pull&&T.raises<2&&x<bluff*1.6)return['raise',size(.7)];
   return e+(pull&&!last?.05:0)>need+.02+shy*.4?['call']:['fold']}
+// Hand strength for the assist: a label based on how far above or below an even share the chance of winning is
+const grade=(e,n)=>{const v=(e-1/(n+1))/(1-1/(n+1));return v>.62?'Very strong':v>.28?'Strong':v>.1?'Good':v>-.06?'Average':'Weak'};
 const think=p=>(p.mind===undefined?T.skill:p.mind)?tough(p):casual(p);
 function casual(p){
   const n=live().length-1,[,shy,push,bluff]=p.cast,call=Math.min(T.cur-p.bet,p.stack),pre=T.street===0,P=pot(),eq=odds(p.hole,T.board,n),even=1/(n+1),edge=(eq-even)/(1-even),x=Math.random();
@@ -279,7 +283,7 @@ const $=i=>document.getElementById(i),KEY='holdem-1';
 const PIP=['M12 1C8 7 2 10 2 15.500a4.800 4.800 0 0 0 8.500 3L9 23h6l-1.500-4.500a4.800 4.800 0 0 0 8.500-3C22 10 16 7 12 1z','M12 22C6 16 2 12.500 2 7.500A5.300 5.300 0 0 1 12 5a5.300 5.300 0 0 1 10 2.500C22 12.500 18 16 12 22z','M12 1l8.500 11L12 23 3.500 12z','M12 1a5 5 0 0 0-4.200 7.700A5 5 0 1 0 10.700 16.500L9 23h6l-1.700-6.500a5 5 0 1 0 2.900-7.800A5 5 0 0 0 12 1z'];
 const NAME=['spades','hearts','diamonds','clubs'],cash=n=>(n<0?'\u2212':'')+'$'+Math.abs(n).toLocaleString('en-US');
 const fresh=()=>({bank:BUY,buy:BUY,hands:0,won:0,big:0,best:0,t:0,vp:0,pf:0,vw:0,sd:0,sw:0,wn:0,ws:0,ln:0,ls:0,worst:0});
-let G={set:{opp:4,skill:1,deal:1},st:fresh()},timer=0,seen=new Set(),sizing=0,busy=0;
+let G={set:{opp:4,skill:1,deal:1,help:0},st:fresh()},timer=0,seen=new Set(),sizing=0,busy=0;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)G={set:{...G.set,...s.set},st:{...fresh(),...s.st}}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch{}};
 const K=()=>+G.set.deal,later=(ms,fn)=>{clearTimeout(timer);timer=setTimeout(fn,ms)};
@@ -291,7 +295,7 @@ function step(){
   const j=pending();
   if(j<0){if(T.street===3)return end();
     if(T.P.filter(able).length<2)T.show=true;street();const t=draw();return later(t+(T.show?700:250)*Math.max(.4,K()),step)}
-  T.turn=j;const p=T.P[j];if(p.me){T.ready=true;sizing=0;draw();return}
+  T.turn=j;const p=T.P[j];if(p.me){T.ready=true;T.help=null;sizing=0;draw();return}
   draw();later((T.P[0].fold?300:750)*Math.max(.3,K()),()=>{const[k,to]=think(p);act(p,k,to);draw();later(180*K(),step)})}
 function end(){const total=settle(),me=T.P[0],s=G.st,w=T.P.filter(p=>p.won),main=w.slice().sort((a,b)=>b.got-a.got)[0];
   s.hands++;s.bank=me.stack;if(me.won&&me.stack>T.start)s.won++;if(me.won)s.big=Math.max(s.big,me.got);if(T.show&&!me.fold)s.best=Math.max(s.best,me.v);save();
@@ -319,6 +323,8 @@ const net=()=>{const n=G.st.bank-G.st.buy;return n?`<span class="${n>0?'up':'dow
 const AREA={1:'c',2:'bd',3:'bcd',4:'abde',5:'abcde'};
 function draw(){
   const P=T.P,me=P[0],play=T.phase==='play',mine=play&&T.ready,btn=i=>T.phase!=='idle'&&i===T.btn?'<span class="d" title="Dealer">D</span>':'',owe=T.cur-me.bet;
+  if(mine&&G.set.help&&!T.help){const foes=live().filter(p=>!p.me),e=read(me,foes,700);T.help={e,n:foes.length,g:grade(e,foes.length)}}
+  const H=mine&&G.set.help?T.help:null,pc=H?Math.max(1,Math.min(99,Math.round(H.e*100))):0,tip=G.set.help&&play&&!me.fold?`<div class="tip">${H?`<span><b>${H.g}</b>, about ${pc}% to win against ${H.n} ${H.n>1?'players':'player'}</span><i><u style="width:${pc}%"></u></i>`:''}</div>`:'';
   const seat=(p,i)=>{const over=T.phase==='done',open=T.show&&!p.fold,had=over&&open?short(rate(p.hole.concat(T.board))):'',b=p.bet&&play;return`<div class="p ${p.fold?'out':''} ${play&&T.turn===i?'on':''} ${p.won?'won':''}" style="grid-area:${AREA[P.length-1][i-1]}"><div class="fan">${p.hole.map((c,x)=>open?card(c,`o${i}-${x}`,p.ord[x]):down(`h${i}-${x}`,p.ord[x])).join('')}</div><div><b>${p.n}</b>${btn(i)}<br>${cash(p.stack)}</div><span class="say">${T.phase==='done'&&p.won?'Wins '+cash(p.got):p.say}</span>${b?`<span class="bet">${CHIP}${cash(p.bet)}</span>`:''}${had?`<span class="had">${had}</span>`:''}</div>`};
   const hand=me.hole.length&&!me.fold&&T.board.length?name(rate(me.hole.concat(T.board))):'';
   let act='';
@@ -326,11 +332,11 @@ function draw(){
     if(sizing){sizing=Math.max(min,Math.min(max,sizing));act=`<div class="size"><div>${[['Min',min],['Half pot',T.cur+Math.round((pot()+owe)/2)],['Pot',T.cur+pot()+owe],['All in',max]].map(([n,v])=>`<button data-to="${Math.max(min,Math.min(max,v))}">${n}</button>`).join('')}</div><div class="step">${[-5,-1,1,5,15].map(n=>`<button data-add="${n}" aria-label="${n<0?'Lower':'Raise'} the amount by $${Math.abs(n)}" ${n<0&&sizing<=min||n>0&&sizing>=max?'disabled':''}>${n<0?'\u2212':'+'}$${Math.abs(n)}</button>`).join('')}</div><input type="range" id="amt" min="${min}" max="${max}" value="${sizing}" aria-label="Amount"></div><div class="two"><button data-a="back">Back</button><button class="go" data-a="send" id="send">${label(sizing)}</button></div>`}
     else act=`<div class="three"><button class="fold" data-a="fold" ${owe?'':'disabled'}>Fold</button><button class="call" data-a="call">${owe?(owe>=me.stack?'All in ':'Call ')+cash(Math.min(owe,me.stack)):'Check'}</button><button class="raise" data-a="size" ${can?'':'disabled'}>${T.cur?'Raise':'Bet'}</button></div>`}
   else if(!play)act=me.stack<1?`<button class="go" data-a="buy">Buy in for ${cash(BUY)}</button>`:`<button class="go" data-a="deal">${T.phase==='idle'?'Deal':'Next hand'}</button>`;
-  $('S').classList.toggle('sizing',!!(mine&&sizing));$('S').classList.toggle('done',T.phase==='done');$('S').innerHTML=`<div class="bar"><span>Your chips <b style="color:var(--ink)">${cash(me.stack)}</b> <span class="net">${net()}</span></span><span>Blinds $1 and $2</span></div>
+  $('S').classList.toggle('sizing',!!(mine&&sizing));$('S').classList.toggle('done',T.phase==='done');$('S').innerHTML=`<div class="bar"><span>Your chips <b style="color:var(--ink)">${cash(me.stack)}</b> <span class="net">${net()}</span></span><button data-a="help" aria-pressed="${!!G.set.help}">Assist ${G.set.help?'on':'off'}</button></div>
   <div class="opp">${P.slice(1).map((p,i)=>seat(p,i+1)).join('')}<div class="pot" id="pot">Pot<strong>${cash(T.phase==='done'?T.total:pot())}</strong></div></div>
   <div class="board">${[0,1,2,3,4].map(i=>i<T.board.length?card(T.board[i],'b'+i,100+i):'<div class="hole"></div>').join('')}</div>
   <div class="msg late" aria-live="polite"><div>${T.msg}${T.phase==='done'&&T.why?`<small>${T.why}</small>`:''}</div></div>
-  <div class="me ${mine?'on':''} ${me.fold?'out':''} ${me.won?'won':''}"><div class="fan">${me.hole.map((c,x)=>card(c,'m'+x,me.ord[x])).join('')}</div><p class="late"><b>You</b>${btn(0)} ${me.fold?'folded':hand?'have '+hand:''}${me.bet&&play?` <span class="bet">${CHIP}${cash(me.bet)}</span>`:''}</p></div>
+  <div class="me ${mine?'on':''} ${me.fold?'out':''} ${me.won?'won':''}"><div class="fan">${me.hole.map((c,x)=>card(c,'m'+x,me.ord[x])).join('')}</div><p class="late"><b>You</b>${btn(0)} ${me.fold?'folded':hand?'have '+hand:''}${me.bet&&play?` <span class="bet">${CHIP}${cash(me.bet)}</span>`:''}</p>${tip}</div>
   <div class="act late">${act}</div>`;
   return motion()}
 const label=v=>v>=maxTo(T.P[0])?'All in '+cash(v):(T.cur?'Raise to ':'Bet ')+cash(v);
@@ -346,7 +352,7 @@ function motion(){const all=[...$('S').querySelectorAll('[data-k]')],nw=all.filt
 function turn(el,at){const v=document.createElement('div');v.className='cover';el.append(v);v.animate([{opacity:1},{opacity:1}],{duration:at+120}).onfinish=()=>v.remove();
   el.animate([{scale:'1 1'},{scale:'0 1'},{scale:'1 1'}],{duration:240,delay:at})}
 function move(kind,to){if(T.phase!=='play'||!T.ready)return;T.ready=false;if(!T.street&&(kind==='raise'||kind==='call'&&T.cur>T.P[0].bet)){T.vp=true;if(kind==='raise')T.pf=true}act(T.P[0],kind,to);sizing=0;draw();later(200*K(),step)}
-const DO={deal,fold(){if(T.ready&&T.cur>T.P[0].bet)move('fold')},call(){move('call')},size(){if(T.ready&&canRaise(T.P[0])){sizing=minTo(T.P[0]);draw()}},back(){sizing=0;draw()},send(){move('raise',sizing)},
+const DO={deal,help(){G.set.help=G.set.help?0:1;save();draw()},fold(){if(T.ready&&T.cur>T.P[0].bet)move('fold')},call(){move('call')},size(){if(T.ready&&canRaise(T.P[0])){sizing=minTo(T.P[0]);draw()}},back(){sizing=0;draw()},send(){move('raise',sizing)},
   buy(){G.st.buy+=BUY;G.st.bank+=BUY;T.P[0].stack=G.st.bank;save();side();deal()}};
 $('S').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d||performance.now()<busy)return;if(d.a)DO[d.a]();else if(d.to){sizing=+d.to;draw()}else if(d.add){sizing+=+d.add;draw();$('S').querySelector(`[data-add="${d.add}"]`)?.focus({preventScroll:true})}});
 $('S').addEventListener('input',e=>{if(e.target.id==='amt'){sizing=+e.target.value;$('send').textContent=label(sizing);const m=T.P[0];$('S').querySelectorAll('[data-add]').forEach(b=>b.disabled=+b.dataset.add<0?sizing<=minTo(m):sizing>=maxTo(m))}});
