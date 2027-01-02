@@ -85,7 +85,7 @@ select{width:100%;background:var(--deep)}
 .bet{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--ink)}.bet svg{width:20px;height:20px}
 .pot{grid-area:p;align-self:center}.pot strong{display:block;font:700 34px/1.05 var(--slab);color:var(--ink)}.pot{color:var(--soft);font-size:14px}
 .board{display:flex;justify-content:center;gap:6px;--cw:clamp(50px,15vw,78px)}
-.msg small{display:block;font:400 15px/1.35 Figtree,system-ui,sans-serif;color:var(--soft);margin:4px auto 0;max-width:46ch}.msg{min-height:30px;font:700 20px/1.2 var(--slab);display:grid;place-items:center}
+.msg small{display:block;font:400 15px/1.35 Figtree,system-ui,sans-serif;color:var(--soft);margin:4px auto 0;max-width:46ch}.msg small b{color:var(--ink)}.msg{min-height:30px;font:700 20px/1.2 var(--slab);display:grid;place-items:center}
 .me{border:2px solid transparent;border-radius:14px;padding:6px 16px;width:fit-content;margin:auto;min-width:210px}.me.on{border-color:var(--gold)}.me.out .fan{opacity:.35}
 .me .fan{--cw:clamp(62px,18vw,84px)}.me .fan .c+.c{margin-left:6px}.me p{margin:4px 0 0;font-size:15px;color:var(--soft)}.me p b{color:var(--ink)}
 .act{min-height:76px;width:min(100%,520px);margin:auto}
@@ -127,7 +127,7 @@ footer{color:var(--soft);font-size:14px;padding-block:24px 36px}footer p{margin:
 <section><h2>Your record</h2><div id="rec"></div><h3>How you play</h3><p id="since"></p><div id="style"></div></section>
 <section><h2>Game settings</h2><div id="set"></div></section>
 <p style="margin:20px 0 0"><button id="reset">Clear poker stats</button></p>
-<footer><p>Every hand you’re dealt counts, even if you fold right away. A hand counts as one you chose to play if you called or raised before the flop. No-limit Texas Hold’em with $1 and $2 blinds and play chips only. The other players are run by the computer and never see your cards. Casual players go by their own cards and the board. Tough players also watch how everyone bets. A change of difficulty starts with the next hand. Assist shows how strong your hand is on your turn. It estimates your chance of winning if everyone still in stays to the end, judging their cards only from how they’ve bet. Anyone who runs out buys back in for $100. Your poker chips and stats are kept on this device, separate from blackjack.</p></footer></div></main>
+<footer><p>Every hand you’re dealt counts, even if you fold right away. A hand counts as one you chose to play if you called or raised before the flop. A bad beat is a showdown you lost after being at least 75% to win at some point, against the hands that stayed in. No-limit Texas Hold’em with $1 and $2 blinds and play chips only. The other players are run by the computer and never see your cards. Casual players go by their own cards and the board. Tough players also watch how everyone bets. A change of difficulty starts with the next hand. Assist shows how strong your hand is on your turn. It estimates your chance of winning if everyone still in stays to the end, judging their cards only from how they’ve bet. Anyone who runs out buys back in for $100. Your poker chips and stats are kept on this device, separate from blackjack.</p></footer></div></main>
 <script>
 {
 /*ENGINE*/
@@ -264,6 +264,15 @@ function tough(p){
   if(can&&e>(n===1?.76:.68)+T.raises*.03&&x<.8)return['raise',size(.7+Math.random()*.3)];
   if(can&&n===1&&!last&&pull&&T.raises<2&&x<bluff*1.6)return['raise',size(.7)];
   return e+(pull&&!last?.05:0)>need+.02+shy*.4?['call']:['fold']}
+// The first hand's true chance of winning once every hand is known. Exact from the flop on, 1,500 random boards before it
+function chance(hands,board){const used=board.concat(...hands),rest=[];for(let c=0;c<52;c++)if(!used.includes(c))rest.push(c);let w=0,n=0;
+  const one=b=>{const v=hands.map(h=>rate(b.concat(h))),top=Math.max(...v);if(v[0]===top)w+=1/v.filter(x=>x===top).length;n++};
+  if(board.length>4)one(board);else if(board.length===4)rest.forEach(c=>one(board.concat(c)));
+  else if(board.length===3)rest.forEach((c,i)=>{for(let j=i+1;j<rest.length;j++)one(board.concat(c,rest[j]))});
+  else for(let t=0;t<1500;t++){for(let i=0;i<5;i++){const j=i+Math.floor(Math.random()*(rest.length-i));[rest[i],rest[j]]=[rest[j],rest[i]]}one(rest.slice(0,5))}
+  return w/n}
+// A bad beat: lost at the showdown after being at least a 75% favorite. Returns the best point, or null
+function badBeat(me,foes,board){let top=null;[[0,'before the flop'],[3,'on the flop'],[4,'on the turn']].forEach(([n,when])=>{const e=chance([me,...foes],board.slice(0,n));if(e>=.75&&(!top||e>top.e))top={e,when}});return top}
 // Hand strength for the assist: a label based on how far above or below an even share the chance of winning is
 const grade=(e,n)=>{const v=(e-1/(n+1))/(1-1/(n+1));return v>.62?'Very strong':v>.28?'Strong':v>.1?'Good':v>-.06?'Average':'Weak'};
 const think=p=>(p.mind===undefined?T.skill:p.mind)?tough(p):casual(p);
@@ -281,9 +290,9 @@ function casual(p){
 const $=i=>document.getElementById(i),KEY='holdem-1';
 const PIP=['M12 1C8 7 2 10 2 15.500a4.800 4.800 0 0 0 8.500 3L9 23h6l-1.500-4.500a4.800 4.800 0 0 0 8.500-3C22 10 16 7 12 1z','M12 22C6 16 2 12.500 2 7.500A5.300 5.300 0 0 1 12 5a5.300 5.300 0 0 1 10 2.500C22 12.500 18 16 12 22z','M12 1l8.500 11L12 23 3.500 12z','M12 1a5 5 0 0 0-4.200 7.700A5 5 0 1 0 10.700 16.500L9 23h6l-1.700-6.500a5 5 0 1 0 2.900-7.800A5 5 0 0 0 12 1z'];
 const NAME=['spades','hearts','diamonds','clubs'],cash=n=>(n<0?'\u2212':'')+'$'+Math.abs(n).toLocaleString('en-US');
-const fresh=()=>({bank:BUY,buy:BUY,hands:0,won:0,big:0,best:0,t:0,vp:0,pf:0,vw:0,sd:0,sw:0,wn:0,ws:0,ln:0,ls:0,worst:0});
+const fresh=()=>({bank:BUY,buy:BUY,hands:0,won:0,big:0,best:0,t:0,vp:0,pf:0,vw:0,sd:0,sw:0,wn:0,ws:0,ln:0,ls:0,worst:0,bb:0,bbTop:0,bbFrom:0});
 let G={set:{opp:4,skill:1,deal:1,help:0},st:fresh()},timer=0,seen=new Set(),sizing=0,busy=0;
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s)G={set:{...G.set,...s.set},st:{...fresh(),...s.st}}}catch{}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)G={set:{...G.set,...s.set},st:{...fresh(),bbFrom:s.st?.hands||0,...s.st}}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch{}};
 const K=()=>+G.set.deal,later=(ms,fn)=>{clearTimeout(timer);timer=setTimeout(fn,ms)};
 function sit(){clearTimeout(timer);seen.clear();sizing=0;busy=0;T={ready:false,P:[{n:'You',me:true,stack:G.st.bank},...CAST.slice(0,G.set.opp).map(c=>({n:c[0],cast:c,stack:BUY}))],btn:Math.floor(Math.random()*(G.set.opp+1)),phase:'idle',board:[],msg:'Ready when you are.',street:0,cur:0};
@@ -301,10 +310,11 @@ function end(){const total=settle(),me=T.P[0],s=G.st,w=T.P.filter(p=>p.won),main
   const tied=T.show?w.filter(p=>p.v===main.v):[main];
   // Playing style, counted since these stats were added. "Played" means choosing to put chips in before the flop
   const d=me.stack-T.start;s.t++;if(T.vp){s.vp++;if(T.pf)s.pf++;if(d>0){s.vw++;s.wn++;s.ws+=d}else if(d<0){s.ln++;s.ls-=d}}
-  s.worst=Math.max(s.worst,-d);if(T.show&&!me.fold){s.sd++;if(me.won)s.sw++}save();
+  s.worst=Math.max(s.worst,-d);if(T.show&&!me.fold){s.sd++;if(me.won)s.sw++}
+  T.beat=T.show&&!me.fold&&!me.won?badBeat(me.hole,live().filter(p=>p!==me).map(p=>p.hole),T.board):null;if(T.beat){s.bb++;s.bbTop=Math.max(s.bbTop,T.beat.e)}save();
   const how=p=>T.show?' with '+name(p.v):'';
   T.msg=me.won?`<span class="up">${w.some(p=>p!==me&&p.v===me.v)&&T.show?'You split the pot and get':'You win'} ${cash(me.got)}${how(me)}</span>`:tied.length>1?`${tied.map(p=>p.n).join(' and ')} split ${cash(tied.reduce((n,p)=>n+p.got,0))}${how(main)}`:`${main.n} wins ${cash(main.got)}${how(main)}`;
-  T.why=reason(me.won?me:main,w);
+  T.why=reason(me.won?me:main,w)+(T.beat?` <b>Bad beat:</b> you were ${pct(T.beat.e)} to win ${T.beat.when}.`:'');
   if(me.stack<1)T.msg+='<br>You’re out of chips.';
   const t=draw();setTimeout(side,t)}
 // Explains the winner named in the message, against you if you lost and otherwise against the next best hand
@@ -317,6 +327,7 @@ function reason(p,w){if(!T.show)return'Everyone else folded.';
   return t}
 const card=(c,k,o)=>{const s=su(c);return`<div class="c ${s===1||s===2?'r':''}" data-k="${k}" data-n="${o}" role="img" aria-label="${R[c%13]} of ${NAME[s]}"><i>${R[c%13]}</i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PIP[s]}"/></svg></div>`};
 const down=(k,o)=>`<div class="c back" data-k="${k}" data-n="${o}" role="img" aria-label="Face-down card"></div>`;
+const pct=e=>Math.min(99,Math.round(e*100))+'%';
 const CHIP='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#d8402f"/><circle cx="12" cy="12" r="9.300" fill="none" stroke="#fff6ee" stroke-width="3" stroke-dasharray="3.900 5.840"/></svg>';
 const net=()=>{const n=G.st.bank-G.st.buy;return n?`<span class="${n>0?'up':'down'}">${n>0?'+':''}${cash(n)}</span>`:'<span>$0</span>'};
 const AREA={1:'c',2:'bd',3:'bcd',4:'abde',5:'abcde'};
@@ -357,7 +368,7 @@ $('S').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;
 $('S').addEventListener('input',e=>{if(e.target.id==='amt'){sizing=+e.target.value;$('send').textContent=label(sizing);const m=T.P[0];$('S').querySelectorAll('[data-add]').forEach(b=>b.disabled=+b.dataset.add<0?sizing<=minTo(m):sizing>=maxTo(m))}});
 function side(){const s=G.st,tile=L=>L.map(([a,v])=>`<div><b>${v}</b>${a}</div>`).join(''),of=(a,b)=>b?`${a} of ${b} (${Math.round(a/b*100)}%)`:'\u2013',av=(a,b)=>b?cash(Math.round(a/b)):'\u2013';$('rec').innerHTML=[['Net result',net()],['Hands dealt',s.hands],['Hands won',s.hands?`${s.won} (${Math.round(s.won/s.hands*100)}%)`:0],['Biggest pot won',cash(s.big)],['Best hand shown',s.best?`<span style="font-size:20px">${name(s.best).replace(/^./,c=>c.toUpperCase())}</span>`:'None yet']].map(([a,v])=>`<div><b>${v}</b>${a}</div>`).join('');
   $('since').textContent=s.t?(s.hands>s.t?`These started counting after your first ${s.hands-s.t} hands.`:''):'Play a few hands and these will fill in.';
-  $('style').innerHTML=tile([['Hands you chose to play',of(s.vp,s.t)],['Raised before the flop',of(s.pf,s.t)],['Won when you played',of(s.vw,s.vp)],['Showdowns won',of(s.sw,s.sd)],['Average win when you played',av(s.ws,s.wn)],['Average loss when you played',av(s.ls,s.ln)],['Biggest loss in one hand',s.t?cash(s.worst):'\u2013']])}
+  $('style').innerHTML=tile([['Hands you chose to play',of(s.vp,s.t)],['Raised before the flop',of(s.pf,s.t)],['Won when you played',of(s.vw,s.vp)],['Showdowns won',of(s.sw,s.sd)],['Average win when you played',av(s.ws,s.wn)],['Average loss when you played',av(s.ls,s.ln)],['Biggest loss in one hand',s.t?cash(s.worst):'\u2013'],['Bad beats'+(s.bbFrom?` since hand ${s.bbFrom+1}`:'')+(s.bb?`. Worst: ${pct(s.bbTop)} to win`:''),s.bb]])}
 const OPT={opp:['Opponents',[1,2,3,4,5].map(n=>[n,n])],skill:['Difficulty',[[0,'Casual'],[1,'Tough']]],deal:['Game speed',[[1,'Casino pace'],[.5,'Quick'],[0,'No sliding']]],help:['Assist',[[0,'Off'],[1,'On']]]};
 $('set').innerHTML=Object.entries(OPT).map(([k,[n,o]])=>`<label>${n}<select id="s-${k}">${o.map(([v,t])=>`<option value="${v}"${+G.set[k]===v?' selected':''}>${t}</option>`).join('')}</select></label>`).join('');
 // A new number of opponents waits for the hand to finish, so chips in the pot are never lost
